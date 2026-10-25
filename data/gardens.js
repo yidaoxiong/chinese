@@ -6,10 +6,14 @@ const makeItem = (id, unit, section, subtype, topic, stimulus, expectedResponse,
   contentVersion, module: 'garden', subtype, textbookUnit: unit, gardenSection: section, topic, source,
   stimulus, expectedResponse, answer, ...extra,
 });
-const meaning = (text, explanation) => ({ text, meaning: explanation });
+const meaning = (text, explanation, extra = {}) => ({ text, meaning: explanation, ...extra });
+const idiomAnswer = (text, fallback) => {
+  const detail = IDIOM_DETAILS[text];
+  return meaning(text, detail?.meaning || fallback, detail?.example ? { example: detail.example } : {});
+};
 const accum = (unit, id, text, pinyin, explanation, topic) => makeItem(
   `u${unit}.accum.${id}`, unit, '日积月累', 'accum_word', topic,
-  `${pinyin}\n请写出词语并说明含义。`, '汉字词语 + 词义', meaning(text, explanation), { text, pinyin, word: text },
+  `${pinyin}\n请写出成语并说明含义。`, '汉字成语 + 词义', idiomAnswer(text, explanation), { text, pinyin, word: text, isIdiom: true },
 );
 const context = (unit, id, topic, stimulus, explanation, expected = '解释词语或表达在例句中的含义') => makeItem(
   `u${unit}.context.${id}`, unit, '词句段运用', 'context_meaning', topic,
@@ -18,7 +22,13 @@ const context = (unit, id, topic, stimulus, explanation, expected = '解释词�
 const literacy = (unit, id, text, pinyin, explanation, topic, isIdiom = true) => makeItem(
   `u${unit}.literacy.${id}`, unit, '识字加油站', 'literacy', topic,
   `${pinyin}\n请写出${isIdiom ? '成语' : '词语'}并说明含义。也可以根据含义反向说出${isIdiom ? '这个成语' : '这个词语'}。`,
-  `${isIdiom ? '成语' : '词语'} + 词义`, meaning(text, explanation), { text, pinyin, word: text, isReverseSupported: true, isIdiom },
+  `${isIdiom ? '成语' : '词语'} + 词义`, isIdiom ? idiomAnswer(text, explanation) : meaning(text, explanation), { text, pinyin, word: text, isReverseSupported: true, isIdiom },
+);
+const polysemy = (unit, id, word, examples, senses) => makeItem(
+  `u${unit}.context.${id}`, unit, '词句段运用', 'polysemy', `一词多义·${word}`,
+  `${examples.map((example, index) => `${index + 1}. ${example}`).join('\n')}\n\n请分别说明两句中“${word}”的意思。`,
+  '两个义项 + 对应例句',
+  meaning(word, senses.map((sense) => sense.meaning).join('；'), { senses }), { text: word, word },
 );
 const poem = (unit, id, title, dynasty, author, fullText, explanation, keyWords, legacyIds = []) => makeItem(
   `u${unit}.poem.${id}`, unit, '日积月累', 'poem', `${title}·古诗词`,
@@ -46,12 +56,79 @@ const U7 = [
   ['湘菜', 'xiāng cài', '湖南风味的菜肴。'], ['粤菜', 'yuè cài', '广东风味的菜肴。'], ['蜀绣', 'shǔ xiù', '四川的刺绣。'], ['苏绣', 'sū xiù', '苏州的刺绣。'], ['沪剧', 'hù jù', '上海地方戏曲。'], ['滇剧', 'diān jù', '云南地方戏曲。'], ['赣江', 'gàn jiāng', '江西境内的河流。'], ['闽江', 'mǐn jiāng', '福建境内的河流。'], ['陕北', 'shǎn běi', '陕西北部地区。'], ['窑洞', 'yáo dòng', '在土山中挖成的洞穴式住宅。'], ['皖南', 'wǎn nán', '安徽南部地区。'], ['民居', 'mín jū', '普通居民的住宅。'],
 ];
 
+const IDIOM_DETAILS = {
+  '卧虎藏龙': { meaning: '比喻潜藏着没有被发现的杰出人才，也指深藏不露的高手。', example: '这支小小的校队卧虎藏龙，有好几位同学都在市级比赛中获过奖。' },
+  '龙马精神': { meaning: '比喻旺盛、奋发向上的精神和充沛的活力。', example: '爷爷虽然年过七十，但每天坚持锻炼，看起来仍然龙马精神。' },
+  '龙飞凤舞': { meaning: '原形容山势蜒蜒雄伟，现多形容书法笔势舒展活泼。', example: '书法家挥毫写下“奋发向上”四个龙飞凤舞的大字。' },
+  '凤毛麟角': { meaning: '凤凰的毛、麒麟的角，比喻稀少而可贵的人或事物。', example: '能坚持十年每天写日记的人真是凤毛麟角。' },
+  '如虎添翼': { meaning: '好像老虎长上了翅膀，比喻强者得到新的帮助后变得更强。', example: '运动队引进了一名优秀教练，队员们如虎添翼，训练效果更好了。' },
+  '如鱼得水': { meaning: '好像鱼得到水一样，比喻得到与自己很投合的人或很适合的环境。', example: '爱阅读的小明进了图书馆就如鱼得水，很快找到了几本喜欢的书。' },
+  '鹤立鸡群': { meaning: '像鹤站在鸡群中一样，比喻一个人的才能或仪表在一群人中很突出。', example: '在整齐的合唱队中，小林清亮的领唱格外鹤立鸡群。' },
+  '一马当先': { meaning: '骑马走在最前面，形容领先，也比喻在工作中带头。', example: '大扫除时，班长一马当先，拿起抹布就擦起了窗户。' },
+  '鼠目寸光': { meaning: '老鼠的眼睛只能看到很近的地方，形容眼光短浅、见识狭小。', example: '只为了眼前的小利而破坏环境，是鼠目寸光的做法。' },
+  '抱头鼠窜': { meaning: '抱着头像老鼠一样仓皇逃跑，形容逃走时十分狼狈。', example: '小偷看见警察赶来，吓得抱头鼠窜。' },
+  '狼心狗肺': { meaning: '形容心肠像狼和狗一样凶狠，常用来指人狠毒或忘恩负义。', example: '他得到别人的帮助后反而恩将仇报，这种狼心狗肺的行为令人气愤。' },
+  '狼狈为奸': { meaning: '比喻坏人互相勾结，一起做坏事。', example: '两个骗子狼狈为奸，合伙编造谎言骗取别人的钱财。' },
+  '狡兔三窟': { meaning: '狡猾的兔子准备多个藏身洞穴，比喻为躲避灾祸准备多个藏身之处或退路。', example: '这名嫌疑人狡兔三窟，在不同的地方都准备了藏身处。' },
+  '呆若木鸡': { meaning: '像木头做的鸡一样一动不动，形容因恐惧或惊讶而发愣。', example: '听到自己获得第一名的消息，他惊喜得呆若木鸡，过了好一会儿才笑起来。' },
+  '虾兵蟹将': { meaning: '神话传说中龙王的兵将，借指不中用的兵将或帮凶。', example: '坏头目带着几个虾兵蟹将刚出现，就被大家赶跑了。' },
+  '黔驴技穷': { meaning: '黔地的驴用完了仅有的本领，比喻有限的一点本领已经用尽，再也没有别的办法。', example: '骗子的所有花招都被识破，最后只好黔驴技穷地认输。' },
+  '视死如归': { meaning: '把死亡看得像回家一样平常，形容为正义事业勇敢坚定、不怕牺牲。', example: '面对敌人的威胁，革命烈士视死如归，始终没有屈服。' },
+  '百折不挠': { meaning: '无论受到多少次挫折都不退缩，形容意志坚强。', example: '科学家们凭着百折不挠的精神，终于完成了这项实验。' },
+  '身先士卒': { meaning: '作战时将帅亲自带头冲在士兵前面；现比喻领导或负责人带头工作。', example: '抗洪救灾时，队长身先士卒，第一个跳进水里搬运沙袋。' },
+  '奋勇当先': { meaning: '鼓起勇气，赶在最前面，形容勇敢地带头向前。', example: '在拔河比赛中，队长奋勇当先，带领队员们齐心协力地拉绳。' },
+  '奋不顾身': { meaning: '奋勇向前，不顾自己的安危，形容勇敢无畏。', example: '消防员奋不顾身地冲进火场，救出了被困的孩子。' },
+  '神机妙算': { meaning: '惊人的机智和巧妙的谋划，形容善于预料复杂的变化并制定策略。', example: '诸葛亮凭借神机妙算，巧妙地完成了造箭任务。' },
+  '勇往直前': { meaning: '勇敢地一直向前走，不因艰难和险阻而退缩。', example: '既然选定了目标，就要勇往直前，不要被暂时的困难吓退。' },
+  '坚韧不拔': { meaning: '形容信念和意志坚定顽强，不可动摇。', example: '登山队员以坚韧不拔的毅力克服了严寒和缺氧。' },
+  '太平盛世': { meaning: '社会长期安定、经济繁荣、人民生活安宁的时代。', example: '百姓希望生活在国家富强、安定繁荣的太平盛世。' },
+  '政通人和': { meaning: '政事顺利，百姓和乐，形容国家稳定、治理良好。', example: '在政通人和的环境里，百姓安居乐业，城乡安定繁荣。' },
+  '国泰民安': { meaning: '国家太平，人民生活安定，形容社会安宁祥和。', example: '人们共同祝愿祖国繁荣昌盛、国泰民安。' },
+  '人寿年丰': { meaning: '人们健康长寿，农作物年成很好，形容生活安定美好。', example: '田野里稻谷金黄，村里老人健康安乐，真是人寿年丰的好景象。' },
+  '丰衣足食': { meaning: '穿的和吃的都很丰富，形容生活富裕、物质充足。', example: '经过多年勤劳建设，村民们终于过上了丰衣足食的生活。' },
+  '安居乐业': { meaning: '安定地居住，愉快地工作，形容人们生活安稳满足。', example: '新建的住宅、学校和工厂让搬迁后的百姓安居乐业。' },
+  '路不拾遗': { meaning: '路上有人丢失的物品，别人也不捡走据为己有，形容社会风气良好。', example: '这里民风淳朴，百姓路不拾遗，捡到钱包都会主动交还。' },
+  '多事之秋': { meaning: '事故或事变很多的时期，多指局势动荡、不安定的阶段。', example: '王朝末年内忧外患，战乱频繁，真是多事之秋。' },
+  '家破人亡': { meaning: '家庭破碎，亲人死亡，形容家庭遭受了极其惨重的灾祸。', example: '残酷的战争让许多百姓家破人亡，被迫离开家乡。' },
+  '兵荒马乱': { meaning: '军队行动频繁，战马奔突，形容战争时期社会动荡不安。', example: '在那个兵荒马乱的年代，百姓连安稳吃顿饭都很困难。' },
+  '流离失所': { meaning: '因灾荒或战乱而到处转移奔波，失去安定的居所。', example: '洪水冲毁了房屋，许多家庭一度流离失所。' },
+  '民不聊生': { meaning: '百姓没有赖以生存的条件，无法安定地生活下去。', example: '连年战乱又加上粮食短缺，导致民不聊生。' },
+  '生灵涂炭': { meaning: '人民陷在泥潭和炭火般的痛苦中，形容百姓处于极端困苦的境地。', example: '侵略者发动战争，害得生灵涂炭，无数家庭遭受苦难。' },
+  '内忧外患': { meaning: '内部有忧虑和祸患，外部又有侵扰和威胁，形容处境十分困难。', example: '那时国家内忧外患，既有内部动乱，又面临外敌侵扰。' },
+  '哀鸿遍野': { meaning: '哀叫的大雁到处都是，比喻到处都是呻吟呼号、流离失所的灾民。', example: '战争过后，许多村庄成了废墟，一路上哀鸿遍野。' },
+  '民安物阜': { meaning: '百姓生活安定，各种物产丰富，形容社会安定、经济繁荣。', example: '走进这座古城，只见商铺林立、百姓安乐，一派民安物阜的景象。' },
+  '兄友弟恭': { meaning: '哥哥对弟弟友爱，弟弟对哥哥恭敬，形容兄弟之间和睦友爱。', example: '他们兄弟俩从不为小事争吵，一向兄友弟恭，互相帮助。' },
+  '父慈子孝': { meaning: '父母慈爱子女，子女孝敬父母，形容家庭关系和谐。', example: '这个家庭长辈关爱孩子，孩子孝敬长辈，真是父慈子孝。' },
+  '家喻户晓': { meaning: '每家每户都明白、都知道，形容人人皆知。', example: '《西游记》中孙悟空的故事在中国家喻户晓。' },
+  '心浮气躁': { meaning: '心思浮动，性情急躁，形容做事不沉稳、缺乏耐心。', example: '做数学题时不能心浮气躁，要一步一步认真计算。' },
+  '相亲相爱': { meaning: '互相亲近，互相爱护，形容关系亲密、感情和睦。', example: '我们一家人相亲相爱，遇到困难总是一起想办法。' },
+  '如泣如诉': { meaning: '像在哭泣，又像在倾诉，多形容声音悲切哀婉。', example: '夜色中传来如泣如诉的笛声，让人听了心中酸楚。' },
+  '一张一弛': { meaning: '原指弓弦有时拉紧、有时放松，比喻工作和生活要有紧有松、劳逸结合。', example: '复习功课也要一张一弛，专心学习一段时间后应该适当休息。' },
+  '不声不响': { meaning: '不发出任何声音，也不向人声张，形容十分安静或默默行动。', example: '爸爸不声不响地修好了损坏的椅子，又把工具收拾整齐。' },
+  '喜怒哀乐': { meaning: '高兴、愤怒、悲哀和快乐，泛指人的各种感情。', example: '日记里记录着我成长过程中的喜怒哀乐。' },
+  '酸甜苦辣': { meaning: '酸、甜、苦、辣等味道，比喻人生中各种幸福、痛苦和复杂的经历。', example: '只有亲身经历过生活的酸甜苦辣，才会更懂得珍惜当下。' },
+  '亭台楼阁': { meaning: '亭子、高台、楼房和阁楼，泛指供人游赏、休息的多种建筑物。', example: '园林中亭台楼阁错落有致，与湖水、绿树相互映衬。' },
+  '诗词歌赋': { meaning: '诗、词、歌、赋等文学体裁的合称，泛指传统韵文作品。', example: '中华文化中的诗词歌赋语言凝练，意境优美，值得我们细细品读。' },
+};
+
 const gardenItems = [
-  ...U1.map(([text, pinyin, explanation], i) => makeItem(`u1.accum.${i + 1}`, 1, '日积月累', 'accum_word', '动物相关成语', `${pinyin}\n请写出成语并说明含义。`, '汉字成语 + 词义', meaning(text, explanation), { text, pinyin, word: text, legacyIds: text === '如鱼得水' ? ['idiom-ru-yu-de-shui'] : [] })),
-  context(1, 1, '一词多义·姿态', '桂花树的样子姿态，和以前不一样了。', '姿势、样子。'),
-  context(1, 2, '一词多义·开辟', '让它荒着怪可惜的，大家一起开辟出来种花生吧。', '开垦，把荒地开发成可以种植的土地。'),
-  context(1, 3, '一词多义·温和', '请比较“温和”形容人的性格和天气时的不同意思。', '形容人的性情平和或气候不冷不热。'),
-  context(1, 4, '一词多义·新鲜', '请分别说明“新鲜”形容食物和表示新奇、稀罕时的意思。', '食物没有变质；事物刚出现而不常见。'),
+  ...U1.map(([text, pinyin, explanation], i) => makeItem(`u1.accum.${i + 1}`, 1, '日积月累', 'accum_word', '动物相关成语', `${pinyin}\n请写出成语并说明含义。`, '汉字成语 + 词义', idiomAnswer(text, explanation), { text, pinyin, word: text, isIdiom: true, legacyIds: text === '如鱼得水' ? ['idiom-ru-yu-de-shui'] : [] })),
+  polysemy(1, 1, '姿态', ['桂花树的样子笨笨的，不像梅树那样有姿态。', '大家以全新的姿态迎接新年的到来。'], [
+    { label: '第一句·姿势和样子', meaning: '指人或事物呈现出的姿势和样子。', example: '桂花树的样子笨笨的，不像梅树那样有姿态。' },
+    { label: '第二句·态度和气度', meaning: '指面对事情时表现出的态度、气度或精神面貌。', example: '大家以全新的姿态迎接新年的到来。' },
+  ]),
+  polysemy(1, 2, '开辟', ['让它荒着怪可惜的，你们那么爱吃花生，就开辟出来种花生吧。', '人工智能的出现为人类的生活开辟了一片新天地。'], [
+    { label: '第一句·开垦土地', meaning: '把荒地开垦成可以种植或利用的土地。', example: '让它荒着怪可惜的，你们那么爱吃花生，就开辟出来种花生吧。' },
+    { label: '第二句·开创新领域', meaning: '比喻创建、拓展出前所未有的新领域或新天地。', example: '人工智能的出现为人类的生活开辟了一片新天地。' },
+  ]),
+  polysemy(1, 3, '温和', ['这里四季气候温和，很适合生活。', '李老师性格温和，说话总是轻声细语。'], [
+    { label: '形容气候', meaning: '指气候不冷不热，使人感到舒适。', example: '这里四季气候温和，很适合生活。' },
+    { label: '形容性格', meaning: '指人的性情、态度平和，不严厉，不粗暴。', example: '李老师性格温和，说话总是轻声细语。' },
+  ]),
+  polysemy(1, 4, '新鲜', ['妈妈买回来的蔬菜很新鲜，叶子上还带着水珠。', '第一次看到这种机器人，孩子们都觉得很新鲜。'], [
+    { label: '形容食物', meaning: '指食物没有经过长时间放置，没有变质，状态良好。', example: '妈妈买回来的蔬菜很新鲜，叶子上还带着水珠。' },
+    { label: '表示新奇、稀罕', meaning: '指事物刚出现或平时很少见，让人感到新奇。', example: '第一次看到这种机器人，孩子们都觉得很新鲜。' },
+  ]),
   ...U2.map(([text, pinyin, explanation], i) => accum(2, i + 1, text, pinyin, explanation, '人物品质成语')),
   context(2, 1, '词语在语境中的含义', '“麻烦”很不服气，他对别人说：“我麻烦立下了那么多战功。”', '此处为人物姓名中的用字；“麻烦”通常也指使人感到不便或烦扰的事情。'),
   context(2, 2, '词语在语境中的含义', '光的速度是惊人的，大约是30万千米每秒。', '表示物体运动快慢的量。'),

@@ -56,6 +56,11 @@ assertUniqueIds(vocabItems, 'vocabulary');
 assert.ok(gardenItems.length > 0 && gardenItems.every((item) => item.topic && item.textbookUnit && item.gardenSection && item.subtype && item.stimulus && item.expectedResponse && item.answer));
 assert.ok(gardenItems.some((item) => item.answer?.text === '如鱼得水'));
 assert.ok(!gardenItems.some((item) => item.answer?.text === '鱼跃龙门'));
+const gardenIdioms = gardenItems.filter((item) => item.subtype === 'accum_word' || (item.subtype === 'literacy' && item.isIdiom !== false));
+assert.ok(gardenIdioms.length > 0 && gardenIdioms.every((item) => item.answer.example?.includes(item.answer.text) && item.answer.meaning.length >= 12));
+const polysemyItems = gardenItems.filter((item) => item.subtype === 'polysemy');
+assert.equal(polysemyItems.length, 4);
+assert.ok(polysemyItems.every((item) => item.answer.senses.length === 2 && item.answer.senses.every((sense) => sense.meaning && sense.example)));
 for (const item of gardenItems.filter((entry) => entry.subtype === 'poem')) {
   assert.ok(item.answer.fullText && item.answer.dynasty && item.answer.author && item.answer.explanation && item.answer.keyWords.length);
 }

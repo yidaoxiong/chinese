@@ -60,6 +60,26 @@ function wordRow(word, meaning = '', pinyin = '') {
   return `<div class="answer-word-row"><strong class="answer-word">${escapeHtml(word)}</strong><span>${pinyin ? `<em>${escapeHtml(pinyin)}</em>` : ''}${meaning ? escapeHtml(meaning) : ''}</span></div>`;
 }
 
+function gardenWordAnswer(card, answer) {
+  const focus = card.subtype === 'context_meaning'
+    ? ''
+    : `<div class="answer-focus word-focus">${escapeHtml(answer.text)}</div>`;
+  const pinyin = card.pinyin ? `<p class="answer-pinyin">${escapeHtml(card.pinyin)}</p>` : '';
+  const senses = (answer.senses || []).map((sense, index) => `
+    <article class="garden-sense">
+      <h4>${escapeHtml(sense.label || `义项${index + 1}`)}</h4>
+      <p class="garden-meaning">${escapeHtml(sense.meaning)}</p>
+      ${sense.example ? `<p class="garden-example"><strong>例句</strong>${escapeHtml(sense.example)}</p>` : ''}
+    </article>`).join('');
+  const definition = senses
+    ? `<section class="garden-senses" aria-label="完整释义">${senses}</section>`
+    : answer.meaning ? `<section class="garden-definition"><h3>完整释义</h3><p class="garden-meaning">${escapeHtml(answer.meaning)}</p></section>` : '';
+  const example = answer.example
+    ? `<p class="garden-example garden-example-main"><strong>例句</strong>${escapeHtml(answer.example)}</p>`
+    : '';
+  return `<div class="garden-answer-card">${focus}${pinyin}${definition}${example}</div>`;
+}
+
 export function answerHtmlForCard(card, { reverse = false } = {}) {
   if (card.module === 'writing') {
     const additional = (card.additionalWords || []).map((word) => wordRow(word.text, word.meaning, word.pinyin)).join('');
@@ -77,7 +97,7 @@ export function answerHtmlForCard(card, { reverse = false } = {}) {
   }
   if (card.module === 'garden') {
     const answer = card.answer;
-    if (answer && typeof answer === 'object' && answer.text) return `<div class="answer-focus word-focus">${escapeHtml(answer.text)}</div>${card.pinyin ? `<p class="answer-pinyin">${escapeHtml(card.pinyin)}</p>` : ''}${answer.meaning ? `<p class="answer-meaning">${escapeHtml(answer.meaning)}</p>` : ''}`;
+    if (answer && typeof answer === 'object' && answer.text) return gardenWordAnswer(card, answer);
   }
   return `<div class="answer-plain">${lines(questionForCard(card, { reverse }).answer)}</div>`;
 }

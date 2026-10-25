@@ -2,7 +2,8 @@ const FIRST_HANDWRITING = new Set(['writing', 'recognition', 'vocab']);
 const SECOND_HANDWRITING = new Set(['writing', 'recognition']);
 
 export function needsFirstHandwriting(card) {
-  return FIRST_HANDWRITING.has(card?.module);
+  return FIRST_HANDWRITING.has(card?.module)
+    || (card?.module === 'garden' && ['accum_word', 'literacy'].includes(card.subtype));
 }
 
 export function needsSecondHandwriting(card) {

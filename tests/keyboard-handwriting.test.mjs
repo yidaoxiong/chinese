@@ -47,6 +47,18 @@ assert.equal(needsSecondHandwriting(recognition), true);
 assert.equal(canRateCard(writing, { answerRevealed: true }), false);
 assert.equal(canRateCard(writing, { answerRevealed: true, secondWritingDone: true }), true);
 
+const gardenIdiom = { module: 'garden', subtype: 'accum_word', text: '如鱼得水', pinyin: 'rú yú dé shuǐ', answer: { text: '如鱼得水', meaning: '比喻得到很适合自己的环境。', example: '他来到图书馆如鱼得水。' } };
+assert.equal(needsFirstHandwriting(gardenIdiom), true);
+assert.equal(needsSecondHandwriting(gardenIdiom), false);
+assert.equal(canRevealAnswer(gardenIdiom, {}), false);
+assert.match(answerHtmlForCard(gardenIdiom), /garden-meaning/u);
+assert.match(answerHtmlForCard(gardenIdiom), /garden-example-main/u);
+
+const polysemy = { module: 'garden', subtype: 'polysemy', answer: { text: '温和', meaning: '两个义项。', senses: [{ label: '形容气候', meaning: '不冷不热。', example: '这里气候温和。' }, { label: '形容性格', meaning: '性情平和。', example: '老师性格温和。' }] } };
+const polysemyHtml = answerHtmlForCard(polysemy);
+assert.match(polysemyHtml, /garden-senses/u);
+assert.equal((polysemyHtml.match(/garden-sense"/gu) || []).length, 2);
+
 const poem = { module: 'garden', subtype: 'poem', answer: { title: '示例诗', dynasty: '唐', author: '作者', fullText: '第一句\n第二句', explanation: '诗意。', keyWords: [['重点', '解释。']] } };
 const poemHtml = answerHtmlForCard(poem);
 assert.match(poemHtml, /poem-focus/u);
@@ -79,6 +91,8 @@ const ids = [...htmlSource.matchAll(/\sid="([^"]+)"/gu)].map((match) => match[1]
 assert.equal(new Set(ids).size, ids.length, 'HTML ids must be unique');
 assert.match(cssSource, /@media \(max-width: 480px\)[\s\S]*\.module-cards, \.dashboard \{ grid-template-columns: minmax\(0, 1fr\); \}/u);
 assert.match(cssSource, /@media \(max-width: 650px\)[\s\S]*\.auth-panel \{ position: fixed; z-index: 1000;/u);
+assert.match(cssSource, /@media \(max-width: 650px\)[\s\S]*\.how > div \{ grid-template-columns: 1fr; \}/u);
 assert.match(cssSource, /\.shell \{ width: calc\(100% - 22px\); max-width: 600px;/u);
+assert.match(cssSource, /\.garden-meaning \{[^}]*font-size: clamp\(18px/u);
 assert.doesNotMatch(cssSource, /overflow-x:\s*hidden/u);
 console.log('keyboard-handwriting.test: ok');

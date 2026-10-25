@@ -157,6 +157,18 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .answer-word-row span { color: #625a55; font-size: 12px; line-height: 1.7; }
 .answer-word-row em { display: block; color: var(--blue); font-size: 11px; font-style: normal; }
 .answer-note, .answer-plain { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.garden-answer-card { display: grid; gap: 14px; }
+.garden-answer-card .answer-focus { margin-bottom: 0; }
+.answer-pinyin { margin: -5px 0 0; color: var(--blue); font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+.garden-definition { padding: 17px 18px; border: 1px solid #e6cdb6; border-radius: 14px; background: #fffaf4; }
+.garden-definition h3 { margin: 0 0 7px; color: #8f5b37; font-size: 14px; }
+.garden-meaning { margin: 0; color: #403732; font-size: clamp(18px, 2.1vw, 21px); font-weight: 600; line-height: 1.8; }
+.garden-senses { display: grid; gap: 12px; }
+.garden-sense { padding: 16px 18px; border: 1px solid #d7e1e8; border-radius: 14px; background: #f7fbfd; }
+.garden-sense h4 { margin: 0 0 7px; color: #315f82; font-size: 16px; }
+.garden-example { margin: 10px 0 0; color: #554a43; font-size: clamp(16px, 1.8vw, 18px); line-height: 1.8; }
+.garden-example strong { display: inline-block; margin-right: 9px; padding: 2px 8px; border-radius: 7px; color: #fff; background: var(--orange); font-size: 13px; vertical-align: .08em; }
+.garden-example-main { margin: 0; padding: 15px 17px; border-left: 4px solid var(--orange); border-radius: 10px; background: #fff4e8; }
 .poem-focus { margin: 12px 0 18px; padding: 20px; border: 2px solid #d9a767; border-radius: 16px; background: linear-gradient(135deg, #fffaf0, #fff4df); box-shadow: 6px 6px 0 rgba(217,167,103,.16); text-align: center; }
 .poem-focus h3 { margin: 0 0 5px; color: #9d5e30; font-family: Georgia, "Songti SC", serif; font-size: 24px; }
 .poem-focus small { color: #8b786b; }
@@ -235,6 +247,7 @@ footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; 
   .range-panel .section-head > button { margin-top: 12px; }
   .range-toolbar { align-items: stretch; }
   .range-list, .module-progress-rows { grid-template-columns: 1fr; }
+  .how > div { grid-template-columns: 1fr; }
   .range-footer { align-items: stretch; flex-direction: column; }
   .range-footer .primary { width: 100%; }
   .study-top { align-items: flex-start; flex-wrap: wrap; }

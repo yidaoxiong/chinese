@@ -2,12 +2,12 @@ import { textbookUnits, gardenUnits, contentVersion } from './data/catalog.js';
 import { writingItems } from './data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from './data/recognition.js';
 import { vocabItems } from './data/vocab.js';
-import { gardenItems } from './data/gardens.js';
+import { gardenItems } from './data/gardens.js?v=3.3.1';
 import { MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectionLabel, unitLessonNumbers } from './js/selection.js';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js';
+import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.1';
 import { createHandwritingController } from './js/handwriting.js';
-import { canRateCard, canRevealAnswer, categoryLabel, needsFirstHandwriting, needsSecondHandwriting } from './js/practice-policy.js';
+import { canRateCard, canRevealAnswer, categoryLabel, needsFirstHandwriting, needsSecondHandwriting } from './js/practice-policy.js?v=3.3.1';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js';
 
 const GOAL = DAILY_TARGET;
@@ -293,7 +293,12 @@ function showCurrentCard() {
   $('showAnswerButton').classList.remove('hidden');
   $('firstWritingBlock').classList.toggle('hidden', !needsFirstHandwriting(card));
   $('secondWritingBlock').classList.toggle('hidden', !needsSecondHandwriting(card));
-  $('firstWritingLabel').textContent = card.module === 'vocab' ? '先在这里写出词语' : '先在这里写出目标字';
+  if (card.module === 'garden' && ['accum_word', 'literacy'].includes(card.subtype)) {
+    const target = card.subtype === 'literacy' && card.isIdiom === false ? '词语' : '成语';
+    $('firstWritingLabel').textContent = session.reverse ? `根据释义写出${target}` : `先在这里写出${target}`;
+  } else {
+    $('firstWritingLabel').textContent = card.module === 'vocab' ? '先在这里写出词语' : '先在这里写出目标字';
+  }
   $('secondWritingGuide').textContent = '再写一次';
   setRatingsEnabled(false);
   syncHandwritingStatus();
