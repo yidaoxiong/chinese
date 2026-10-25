@@ -148,6 +148,8 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .answer-facts dd small { color: var(--blue); font-size: 12px; }
 .answer-section-title { margin: 18px 0 10px; color: #705f54; font-size: 13px; }
 .answer-words { display: grid; gap: 9px; }
+.more-word-pinyin { padding: 12px 14px; border: 1px solid #d8e1e8; border-radius: 12px; background: #f7fbfd; color: #315f82; font-size: 20px; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+.more-words-confirm { max-width: 100%; margin-top: 14px; white-space: normal; }
 .answer-word-row { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 10px; align-items: start; padding: 9px 10px; border: 1px solid #d8e1e8; border-radius: 12px; background: #f7fbfd; }
 .answer-word { width: fit-content; padding: 3px 8px; border: 1px solid #87a8c3; border-radius: 8px; color: #315f82; background: #eef6fb; font-size: 18px; }
 .answer-word-primary { display: inline-block; margin-right: 4px; }

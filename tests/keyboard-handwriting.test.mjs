@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { answerHtmlForCard, escapeHtml, questionForCard } from '../js/card-renderer.js';
 import { canRateCard, canRevealAnswer, categoryLabel } from '../js/practice-policy.js';
+import { writingItems } from '../data/writing.js';
+import { recognitionItems } from '../data/recognition.js';
+import { exampleWordPinyin } from '../data/example-pinyin.js';
 
 const writing = { module: 'writing', charPinyin: 'xīn', char: '欣', primaryWord: '欣赏', primaryWordPinyin: 'xīn shǎng', primaryWordMeaning: '喜欢并领略美好事物。', additionalWords: [{ text: '欣喜', pinyin: 'xīn xǐ', meaning: '欢喜。' }] };
 const writingPrompt = questionForCard(writing).prompt;
@@ -19,6 +22,30 @@ assert.match(recognitionPrompt, /搭配拼音：suō yī/u);
 assert.doesNotMatch(recognitionPrompt, /蓑|衣/u);
 assert.match(answerHtmlForCard(recognition), /三个组词/u);
 assert.equal(categoryLabel(recognition), '识字表');
+
+// More words have a separate recall step: no Chinese words or definitions
+// enter the answer markup until that step is confirmed.
+for (const card of [...writingItems, ...recognitionItems]) {
+  const extraWords = card.module === 'writing' ? card.additionalWords
+    : card.groups.slice(1).map((text, index) => ({ text, meaning: card.meanings[index + 1] }));
+  if (!extraWords.length) continue;
+  const initial = answerHtmlForCard(card).split('<section class="more-words">')[1]?.split('</section>')[0];
+  const confirmed = answerHtmlForCard(card, { moreWordsRevealed: true }).split('<section class="more-words">')[1]?.split('</section>')[0];
+  assert.ok(initial && confirmed, `${card.id}: more-word section must exist in both stages`);
+  assert.match(initial, /data-reveal-more-words/u);
+  assert.doesNotMatch(confirmed, /data-reveal-more-words/u);
+  for (const word of extraWords) {
+    const pinyin = exampleWordPinyin(word.text, word.pinyin);
+    assert.ok(pinyin && !/[\u3400-\u9fff]/u.test(pinyin), `${word.text}: full-word pinyin is required`);
+    assert.ok(initial.includes(pinyin), `${word.text}: show pinyin before confirmation`);
+    assert.ok(!initial.includes(word.text), `${word.text}: withhold the word before confirmation`);
+    assert.ok(!initial.includes(word.meaning), `${word.text}: withhold its definition before confirmation`);
+    assert.ok(confirmed.includes(word.text) && confirmed.includes(word.meaning), `${word.text}: show word and definition after confirmation`);
+  }
+}
+for (const [word, pinyin] of [['《论语》', 'lún yǔ'], ['自传', 'zì zhuàn'], ['商贾', 'shāng gǔ'], ['擅长', 'shàn cháng'], ['博闻强识', 'bó wén qiáng zhì']]) {
+  assert.equal(exampleWordPinyin(word), pinyin);
+}
 
 const vocab = { module: 'vocab', word: '欣赏', pinyin: 'xīn shǎng', meaning: '喜欢并领略。' };
 const vocabPrompt = questionForCard(vocab).prompt;

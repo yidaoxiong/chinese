@@ -1,3 +1,5 @@
+import { exampleWordPinyin } from '../data/example-pinyin.js';
+
 const text = (value) => value == null ? '' : String(value);
 
 export const escapeHtml = (value) => text(value).replace(/[&<>"']/g, (char) => ({
@@ -53,6 +55,16 @@ function wordRow(word, meaning = '', pinyin = '') {
   return `<div class="answer-word-row"><strong class="answer-word">${escapeHtml(word)}</strong><span>${pinyin ? `<em>${escapeHtml(pinyin)}</em>` : ''}${meaning ? escapeHtml(meaning) : ''}</span></div>`;
 }
 
+function moreWordsHtml(words, revealed) {
+  if (!words.length) return '';
+  const rows = words.map((word) => {
+    const pinyin = exampleWordPinyin(word.text, word.pinyin);
+    return revealed ? wordRow(word.text, word.meaning, pinyin)
+      : `<div class="more-word-pinyin">${escapeHtml(pinyin)}</div>`;
+  }).join('');
+  return `<section class="more-words"><h3 class="answer-section-title">更多组词</h3>${revealed ? '' : '<p class="answer-note">先看拼音，在线下写出对应词语，再按空格键或点击确认核对。</p>'}<div class="answer-words">${rows}</div>${revealed ? '' : '<button type="button" class="secondary more-words-confirm" data-reveal-more-words>确认，查看汉字组词与释义</button>'}</section>`;
+}
+
 function gardenWordAnswer(card, answer) {
   const focus = card.subtype === 'context_meaning'
     ? ''
@@ -73,14 +85,15 @@ function gardenWordAnswer(card, answer) {
   return `<div class="garden-answer-card">${focus}${pinyin}${definition}${example}</div>`;
 }
 
-export function answerHtmlForCard(card, { reverse = false } = {}) {
+export function answerHtmlForCard(card, { reverse = false, moreWordsRevealed = false } = {}) {
   if (card.module === 'writing') {
-    const additional = (card.additionalWords || []).map((word) => wordRow(word.text, word.meaning, word.pinyin)).join('');
-    return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.charPinyin)}</dd></div><div><dt>组词</dt><dd><strong class="answer-word answer-word-primary">${escapeHtml(card.primaryWord)}</strong>${card.primaryWordPinyin ? ` <small>${escapeHtml(card.primaryWordPinyin)}</small>` : ''}</dd></div><div><dt>词义</dt><dd>${escapeHtml(card.primaryWordMeaning)}</dd></div></dl><h3 class="answer-section-title">更多组词</h3><div class="answer-words">${additional}</div>`;
+    const additional = moreWordsHtml(card.additionalWords || [], moreWordsRevealed);
+    return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.charPinyin)}</dd></div><div><dt>组词</dt><dd><strong class="answer-word answer-word-primary">${escapeHtml(card.primaryWord)}</strong>${card.primaryWordPinyin ? ` <small>${escapeHtml(card.primaryWordPinyin)}</small>` : ''}</dd></div><div><dt>词义</dt><dd>${escapeHtml(card.primaryWordMeaning)}</dd></div></dl>${additional}`;
   }
   if (card.module === 'recognition') {
-    const groups = (card.groups || []).map((word, index) => wordRow(word, card.meanings?.[index] || '')).join('');
-    return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>本课读音</dt><dd>${escapeHtml(card.pinyin)}</dd></div></dl><h3 class="answer-section-title">三个组词</h3><div class="answer-words">${groups}</div>${card.isReviewPronunciation ? '<p class="answer-note">本题是识字表中的复习／多音字条目。</p>' : ''}`;
+    const primary = card.groups?.[0] ? wordRow(card.groups[0], card.meanings?.[0] || '', card.primaryGroupPinyin) : '';
+    const additional = moreWordsHtml((card.groups || []).slice(1).map((word, index) => ({ text: word, meaning: card.meanings?.[index + 1] || '' })), moreWordsRevealed);
+    return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>本课读音</dt><dd>${escapeHtml(card.pinyin)}</dd></div></dl><h3 class="answer-section-title">三个组词</h3><div class="answer-words">${primary}</div>${additional}${card.isReviewPronunciation ? '<p class="answer-note">本题是识字表中的复习／多音字条目。</p>' : ''}`;
   }
   if (card.module === 'vocab') return `<div class="answer-focus word-focus" aria-label="目标词语">${escapeHtml(card.word)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.pinyin)}</dd></div>${card.meaning ? `<div><dt>词义</dt><dd>${escapeHtml(card.meaning)}</dd></div>` : ''}</dl>`;
   if (card.module === 'garden' && card.subtype === 'poem') {

@@ -5,7 +5,7 @@ import { vocabItems } from './data/vocab.js';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
 import { MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectionLabel, unitLessonNumbers } from './js/selection.js';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.2';
+import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.3';
 import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.3.2';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js';
 
@@ -253,6 +253,7 @@ function showCurrentCard() {
   if (!card) return;
   session.card = card;
   session.answerRevealed = false;
+  session.moreWordsRevealed = false;
   session.reverse = card.module === 'garden' && card.subtype === 'literacy' && state.reverseGarden && Math.random() < .5;
   const question = questionForCard(card, { reverse: session.reverse });
   const total = session.cards.length;
@@ -281,6 +282,13 @@ function revealAnswer() {
   $('practiceCompare').classList.add('has-answer');
   $('showAnswerButton').classList.add('hidden');
   setRatingsEnabled(true);
+}
+
+function revealMoreWords() {
+  const session = state.session;
+  if (!session?.answerRevealed || session.moreWordsRevealed || !$('answerText').querySelector('[data-reveal-more-words]')) return;
+  session.moreWordsRevealed = true;
+  $('answerText').innerHTML = answerHtmlForCard(session.card, { reverse: session.reverse, moreWordsRevealed: true });
 }
 
 async function recordReview(card, rating) {
@@ -445,6 +453,7 @@ document.addEventListener('click', (event) => {
   const rating = event.target.closest('[data-rating]');
   if (rating) { void rateCurrent(rating.dataset.rating); return; }
   if (event.target.closest('#showAnswerButton')) { revealAnswer(); return; }
+  if (event.target.closest('[data-reveal-more-words]')) { revealMoreWords(); return; }
 });
 
 $('selectAllUnits').addEventListener('change', (event) => setAllRange(event.target.checked));
@@ -471,11 +480,11 @@ document.addEventListener('keydown', (event) => {
     setAuthPanelOpen(false);
     return;
   }
-  if (event.code !== 'Space' || !state.session || state.session.answerRevealed) return;
+  if (event.code !== 'Space' || !state.session) return;
   const target = event.target;
   if (target.matches('input, textarea, select, button, a, [contenteditable="true"]')) return;
   event.preventDefault();
-  revealAnswer();
+  if (state.session.answerRevealed) revealMoreWords(); else revealAnswer();
 });
 
 bindRangeEvents();
