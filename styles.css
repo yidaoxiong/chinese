@@ -130,6 +130,14 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .card h2 { margin: 21px 0 17px; font-family: Georgia, "Songti SC", serif; font-size: 25px; }
 .question-text, .answer-text { white-space: pre-wrap; font-size: 17px; line-height: 2; }
 .question-text { min-height: 105px; color: #4e4a4a; }
+.question-pinyin { display: grid; gap: 14px; margin: 0; white-space: normal; }
+.question-pinyin > div { min-width: 0; padding: 16px 18px; border: 2px solid #d6e2ec; border-radius: 16px; background: #f0f7fc; }
+.question-pinyin > .question-pinyin-main { border-color: #e8ac85; background: #fff2e5; }
+.question-pinyin dt { margin-bottom: 5px; color: #4b6c85; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.question-pinyin dd { margin: 0; color: #244f71; font-size: clamp(28px, 3.2vw, 38px); font-weight: 800; line-height: 1.65; overflow-wrap: anywhere; }
+.question-pinyin-main dt { color: #92502c; }
+.question-pinyin-main dd { color: #ad4d2b; font-size: clamp(34px, 3.8vw, 44px); }
+.question-instruction { margin: 18px 0 0; color: var(--muted); font-size: 15px; line-height: 1.8; white-space: normal; }
 .answer-text { color: #50423b; overflow-wrap: anywhere; }
 .show-answer { margin-top: 15px; }
 .show-answer span { margin-left: 8px; }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { answerHtmlForCard, escapeHtml, questionForCard } from '../js/card-renderer.js';
+import { answerHtmlForCard, escapeHtml, questionForCard, questionHtmlForCard } from '../js/card-renderer.js';
 import { canRateCard, canRevealAnswer, categoryLabel } from '../js/practice-policy.js';
 import { writingItems } from '../data/writing.js';
 import { recognitionItems } from '../data/recognition.js';
@@ -26,6 +26,10 @@ assert.equal(categoryLabel(recognition), '识字表');
 // More words have a separate recall step: no Chinese words or definitions
 // enter the answer markup until that step is confirmed.
 for (const card of [...writingItems, ...recognitionItems]) {
+  const questionHtml = questionHtmlForCard(card);
+  assert.ok(questionHtml.includes(card.module === 'writing' ? card.charPinyin : card.pinyin));
+  assert.ok(questionHtml.includes(card.module === 'writing' ? card.primaryWordPinyin : card.primaryGroupPinyin));
+  assert.ok(!questionHtml.includes(card.char), `${card.id}: highlighted question must not reveal the target character`);
   const extraWords = card.module === 'writing' ? card.additionalWords
     : card.groups.slice(1).map((text, index) => ({ text, meaning: card.meanings[index + 1] }));
   if (!extraWords.length) continue;
@@ -34,6 +38,9 @@ for (const card of [...writingItems, ...recognitionItems]) {
   assert.ok(initial && confirmed, `${card.id}: more-word section must exist in both stages`);
   assert.match(initial, /data-reveal-more-words/u);
   assert.doesNotMatch(confirmed, /data-reveal-more-words/u);
+  assert.match(confirmed, /data-hide-more-words/u);
+  assert.doesNotMatch(initial, /data-hide-more-words/u);
+  assert.equal(answerHtmlForCard(card, { moreWordsRevealed: false }), answerHtmlForCard(card), 'Returning to pinyin must restore the original recall view');
   for (const word of extraWords) {
     const pinyin = exampleWordPinyin(word.text, word.pinyin);
     assert.ok(pinyin && !/[\u3400-\u9fff]/u.test(pinyin), `${word.text}: full-word pinyin is required`);
@@ -71,6 +78,8 @@ assert.match(poemHtml, /poem-focus/u);
 assert.match(poemHtml, /poem-original/u);
 assert.match(poemHtml, /第一句<br \/>第二句/u);
 assert.equal(escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
+assert.doesNotMatch(questionHtmlForCard({ module: 'writing', charPinyin: '<img src=x onerror=alert(1)>', primaryWordPinyin: 'a & b' }), /<img/u);
+assert.equal(questionHtmlForCard({ prompt: '<script>bad()</script>' }), '&lt;script&gt;bad()&lt;/script&gt;');
 
 const [appSource, htmlSource, cssSource] = await Promise.all([
   fs.readFile(new URL('../app.js', import.meta.url), 'utf8'),

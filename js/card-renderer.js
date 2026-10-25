@@ -51,6 +51,15 @@ export function questionForCard(card, { reverse = false } = {}) {
   return { title: card.title || '语文练习', prompt: card.prompt || '', answer: card.answer || '' };
 }
 
+export function questionHtmlForCard(card, options = {}) {
+  if (card.module === 'writing' || card.module === 'recognition') {
+    const charPinyin = card.module === 'writing' ? card.charPinyin : card.pinyin;
+    const wordPinyin = card.module === 'writing' ? card.primaryWordPinyin : card.primaryGroupPinyin;
+    return `<dl class="question-pinyin"><div class="question-pinyin-main"><dt>本字拼音</dt><dd>${escapeHtml(charPinyin)}</dd></div><div class="question-pinyin-word"><dt>搭配拼音</dt><dd>${escapeHtml(wordPinyin)}</dd></div></dl><p class="question-instruction">请在线下写出对应内容，然后按空格键或点击查看答案。</p>`;
+  }
+  return lines(questionForCard(card, options).prompt);
+}
+
 function wordRow(word, meaning = '', pinyin = '') {
   return `<div class="answer-word-row"><strong class="answer-word">${escapeHtml(word)}</strong><span>${pinyin ? `<em>${escapeHtml(pinyin)}</em>` : ''}${meaning ? escapeHtml(meaning) : ''}</span></div>`;
 }
@@ -62,7 +71,7 @@ function moreWordsHtml(words, revealed) {
     return revealed ? wordRow(word.text, word.meaning, pinyin)
       : `<div class="more-word-pinyin">${escapeHtml(pinyin)}</div>`;
   }).join('');
-  return `<section class="more-words"><h3 class="answer-section-title">更多组词</h3>${revealed ? '' : '<p class="answer-note">先看拼音，在线下写出对应词语，再按空格键或点击确认核对。</p>'}<div class="answer-words">${rows}</div>${revealed ? '' : '<button type="button" class="secondary more-words-confirm" data-reveal-more-words>确认，查看汉字组词与释义</button>'}</section>`;
+  return `<section class="more-words"><h3 class="answer-section-title">更多组词</h3>${revealed ? '' : '<p class="answer-note">先看拼音，在线下写出对应词语，再按空格键或点击确认核对。</p>'}<div class="answer-words">${rows}</div>${revealed ? '<button type="button" class="secondary more-words-confirm" data-hide-more-words>返回只看拼音</button>' : '<button type="button" class="secondary more-words-confirm" data-reveal-more-words>确认，查看汉字组词与释义</button>'}</section>`;
 }
 
 function gardenWordAnswer(card, answer) {

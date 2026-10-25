@@ -5,7 +5,7 @@ import { vocabItems } from './data/vocab.js';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
 import { MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectionLabel, unitLessonNumbers } from './js/selection.js';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.3';
+import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.4';
 import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.3.2';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js';
 
@@ -265,7 +265,7 @@ function showCurrentCard() {
   $('cardTopic').textContent = card.topic || card.gardenSection || '教材练习';
   $('cardSource').textContent = displaySource(card);
   $('cardTitle').textContent = question.title;
-  $('questionText').textContent = question.prompt;
+  $('questionText').innerHTML = questionHtmlForCard(card, { reverse: session.reverse });
   $('answerText').innerHTML = answerHtmlForCard(card, { reverse: session.reverse });
   $('answerReveal').classList.add('hidden');
   $('practiceCompare').classList.remove('has-answer');
@@ -289,6 +289,13 @@ function revealMoreWords() {
   if (!session?.answerRevealed || session.moreWordsRevealed || !$('answerText').querySelector('[data-reveal-more-words]')) return;
   session.moreWordsRevealed = true;
   $('answerText').innerHTML = answerHtmlForCard(session.card, { reverse: session.reverse, moreWordsRevealed: true });
+}
+
+function hideMoreWords() {
+  const session = state.session;
+  if (!session?.answerRevealed || !session.moreWordsRevealed) return;
+  session.moreWordsRevealed = false;
+  $('answerText').innerHTML = answerHtmlForCard(session.card, { reverse: session.reverse });
 }
 
 async function recordReview(card, rating) {
@@ -454,6 +461,7 @@ document.addEventListener('click', (event) => {
   if (rating) { void rateCurrent(rating.dataset.rating); return; }
   if (event.target.closest('#showAnswerButton')) { revealAnswer(); return; }
   if (event.target.closest('[data-reveal-more-words]')) { revealMoreWords(); return; }
+  if (event.target.closest('[data-hide-more-words]')) { hideMoreWords(); return; }
 });
 
 $('selectAllUnits').addEventListener('change', (event) => setAllRange(event.target.checked));
