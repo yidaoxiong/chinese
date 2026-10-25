@@ -138,9 +138,6 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .question-side, .answer-reveal { min-width: 0; }
 .answer-reveal { padding: 18px; border: 1px solid #e9d7c5; border-radius: 18px; background: rgba(255,255,255,.68); }
 .answer-label { margin-bottom: 9px; color: var(--orange-deep); font-size: 12px; font-weight: 800; letter-spacing: .1em; }
-.inline-handwriting { margin-top: 15px; padding: 14px; border: 1px solid #ecd4c4; border-radius: 16px; background: #fffaf4; }
-.second-writing { margin-top: 20px; background: #fff9f1; }
-.writing-status { display: block; margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .answer-focus { width: fit-content; max-width: 100%; margin: 12px 0 16px; padding: 10px 20px; border: 2px solid #e59a72; border-radius: 16px; color: var(--orange-deep); background: #fff4e8; box-shadow: 5px 5px 0 rgba(229,154,114,.18); font-family: "STKaiti", "KaiTi", serif; font-weight: 800; line-height: 1.25; }
 .character-focus { min-width: 88px; text-align: center; font-size: clamp(52px, 8vw, 76px); }
 .word-focus { font-size: clamp(30px, 5vw, 44px); letter-spacing: .08em; }
@@ -204,15 +201,6 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .auth-actions { display: flex; gap: 8px; }
 .message { margin: 14px 0 0; }
 .welcome { margin: 18px 0 6px; }
-.handwriting-head { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; color: var(--orange-deep); }
-.handwriting-head strong { font-size: 15px; }
-.handwriting-head span { color: var(--muted); font-size: 12px; }
-.handwriting-stage { position: relative; height: clamp(190px, 28vw, 260px); margin: 12px 0; overflow: hidden; border: 2px dashed #d6b99c; border-radius: 15px; background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(213,177,143,.28) 50%, transparent calc(50% + .5px)), linear-gradient(0deg, transparent calc(50% - .5px), rgba(213,177,143,.28) 50%, transparent calc(50% + .5px)), #fffdfa; }
-.handwriting-stage canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: inherit; touch-action: none; }
-.handwriting-guide { position: absolute; inset: 50% 0 auto; color: rgba(150, 127, 110, .22); font-size: clamp(28px, 6vw, 58px); text-align: center; pointer-events: none; transform: translateY(-50%); }
-.handwriting-toolbar { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
-.handwriting-toolbar button { min-width: 68px; }
-.handwriting-toolbar [data-handwriting-eraser].active { border-color: var(--orange); color: var(--orange-deep); background: #fce9dc; }
 footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; }
 .hidden { display: none !important; }
 
@@ -257,15 +245,10 @@ footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; 
   .card-meta span:last-child { margin-top: 6px; text-align: left; }
   .question-text, .answer-text { font-size: 15px; line-height: 1.9; }
   .ratings { grid-template-columns: repeat(2, 1fr); }
-  .handwriting-stage { height: 190px; }
-  .handwriting-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .handwriting-toolbar button { width: 100%; }
   .answer-word-row { grid-template-columns: 1fr; }
   .auth-panel form { display: grid; }
   .auth-panel input { width: 100%; }
   .auth-actions { flex-wrap: wrap; }
-  .handwriting-head { display: block; }
-  .handwriting-head span { display: block; margin-top: 5px; }
 }
 @media (max-width: 480px) {
   .topbar { gap: 9px; }
@@ -279,7 +262,7 @@ footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; 
   .hero h2 { font-size: clamp(32px, 10vw, 40px); }
   .range-panel, .module-progress-panel, .how, .study { padding-left: 14px; padding-right: 14px; }
   .card { padding-left: 14px; padding-right: 14px; }
-  .inline-handwriting, .answer-reveal { padding-left: 10px; padding-right: 10px; }
+  .answer-reveal { padding-left: 10px; padding-right: 10px; }
   .range-toolbar > *, .range-footer, .show-answer { max-width: 100%; }
   .show-answer { width: 100%; }
   .paper-card { max-width: calc(100% - 30px); }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f6efe5" />
   <title>五上语文·三模块打卡</title>
-  <link rel="stylesheet" href="styles.css?v=3.3.0" />
+  <link rel="stylesheet" href="styles.css?v=3.3.2" />
 </head>
 <body>
   <main class="shell">
@@ -22,7 +22,7 @@
     </section>
 
     <section id="home" class="hero panel">
-      <div class="hero-copy"><p class="eyebrow">汉字 · 词语 · 园地</p><h2>每天三个模块，<br /><span>把课本记成自己的。</span></h2><p>先在卡片上书写，再翻面保留笔迹核对答案。每个模块都可以按教材单元或单篇课文选择，今天最多练 20 题。</p><div class="hero-tags"><span>每模块 20 题</span><span>整单元 / 单课筛选</span><span>电脑 · 手机 · iPad 手写</span></div></div>
+      <div class="hero-copy"><p class="eyebrow">汉字 · 词语 · 园地</p><h2>每天三个模块，<br /><span>把课本记成自己的。</span></h2><p>先看拼音或提示，在线下完成书写，再翻面核对答案。每个模块都可以按教材单元或单篇课文选择，今天最多练 20 题。</p><div class="hero-tags"><span>每模块 20 题</span><span>整单元 / 单课筛选</span><span>电脑 · 手机 · iPad</span></div></div>
       <div class="hero-art" aria-hidden="true"><div class="paper-card"><span>五上语文</span><b>每日<br />打卡</b><i>✦</i></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="ink-dot dot-one"></div><div class="ink-dot dot-two"></div></div>
     </section>
 
@@ -42,25 +42,13 @@
         <div class="card-meta secondary-meta"><span id="cardTopic">主题</span><span id="cardSource">来源</span></div>
         <h2 id="cardTitle">准备好了吗？</h2>
         <div id="practiceCompare" class="practice-compare">
-          <section class="question-side" aria-label="题目和我的书写">
+          <section class="question-side" aria-label="题目">
             <div id="questionText" class="question-text"></div>
-            <div id="firstWritingBlock" class="inline-handwriting hidden">
-              <div class="handwriting-head"><strong id="firstWritingLabel">先在这里写</strong><span>笔迹会保留，翻面后可直接对照</span></div>
-              <div class="handwriting-stage"><canvas id="firstHandwritingCanvas" aria-label="第一次手写画板"></canvas><div class="handwriting-guide" aria-hidden="true">在这里书写</div></div>
-              <div class="handwriting-toolbar"><button data-handwriting-undo class="secondary compact" type="button">撤销</button><button data-handwriting-clear class="secondary compact" type="button">清空</button><button data-handwriting-eraser class="secondary compact" type="button">橡皮</button><button data-handwriting-done class="primary compact" type="button">完成书写</button></div>
-              <small id="firstWritingStatus" class="writing-status">还没有完成第一次书写</small>
-            </div>
             <button id="showAnswerButton" class="primary show-answer" type="button">空格键 / 点击查看答案 <span>↘</span></button>
           </section>
           <section id="answerReveal" class="answer-reveal hidden" aria-label="正确答案">
-            <div class="answer-label">答案 · 请与左侧／上方笔迹对照</div>
+            <div class="answer-label">答案 · 请核对线下书写</div>
             <div id="answerText" class="answer-text"></div>
-            <div id="secondWritingBlock" class="inline-handwriting second-writing hidden">
-              <div class="handwriting-head"><strong>看完答案，再写一次</strong><span>使用本页画板完成复写</span></div>
-              <div class="handwriting-stage"><canvas id="secondHandwritingCanvas" aria-label="答案后第二次手写画板"></canvas><div id="secondWritingGuide" class="handwriting-guide" aria-hidden="true">再写一次</div></div>
-              <div class="handwriting-toolbar"><button data-handwriting-undo class="secondary compact" type="button">撤销</button><button data-handwriting-clear class="secondary compact" type="button">清空</button><button data-handwriting-eraser class="secondary compact" type="button">橡皮</button><button data-handwriting-done class="primary compact" type="button">完成复写</button></div>
-              <small id="secondWritingStatus" class="writing-status">请完成第二次手写后再自评</small>
-            </div>
             <p class="rating-title">这道题的感觉如何？</p>
             <div class="ratings"><button data-rating="again" class="again" type="button" disabled>重来<small>10 分钟</small></button><button data-rating="hard" class="hard" type="button" disabled>困难<small>较快复习</small></button><button data-rating="good" class="good" type="button" disabled>记住<small>正常间隔</small></button><button data-rating="easy" class="easy" type="button" disabled>简单<small>更久以后</small></button></div>
           </section>
@@ -69,10 +57,10 @@
       <div id="completeState" class="complete hidden"><span>✦</span><h2 id="completeTitle">本模块完成！</h2><p id="completeMessage"></p><div class="complete-actions"><button id="moreModuleButton" class="secondary" type="button">继续加练</button><button id="completeBackButton" class="primary" type="button">回到模块选择</button></div></div>
     </section>
 
-    <section class="panel how"><p class="eyebrow">使用提示</p><h2>回忆与书写，都是记忆的一部分。</h2><div><article><b>1</b><p>选模块和范围；题库不足 20 题时按实际数量出题。</p></article><article><b>2</b><p>汉字先写一次、翻面核对后再写一次；词语和园地成语先手写再核对。</p></article><article><b>3</b><p>如实评级，困难的卡片会更快回来；三个模块分别记录进度。</p></article></div></section>
-    <footer>五上语文学习网页 · 内容整理自所附识字、写字、词语与语文园地资料 · <span>v3.3.1</span></footer>
+    <section class="panel how"><p class="eyebrow">使用提示</p><h2>回忆与书写，都是记忆的一部分。</h2><div><article><b>1</b><p>选模块和范围；题库不足 20 题时按实际数量出题。</p></article><article><b>2</b><p>先看拼音或提示，在线下完成书写；再按空格键或点击查看答案。</p></article><article><b>3</b><p>如实评级，困难的卡片会更快回来；三个模块分别记录进度。</p></article></div></section>
+    <footer>五上语文学习网页 · 内容整理自所附识字、写字、词语与语文园地资料 · <span>v3.3.2</span></footer>
   </main>
 
-  <script type="module" src="app.js?v=3.3.1"></script>
+  <script type="module" src="app.js?v=3.3.2"></script>
 </body>
 </html>

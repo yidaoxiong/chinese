@@ -21,27 +21,20 @@ export function displayAnswer(answer) {
   return Object.entries(answer).map(([key, value]) => `${key}：${typeof value === 'object' ? JSON.stringify(value) : value}`).join('\n');
 }
 
-function maskedRecognitionWord(card) {
-  const word = card.group || card.groups?.[0] || '';
-  const index = word.indexOf(card.char);
-  if (index < 0) return `（${card.pinyin}）`;
-  return `${word.slice(0, index)}（${card.pinyin}）${word.slice(index + card.char.length)}`;
-}
-
 export function questionForCard(card, { reverse = false } = {}) {
   if (card.module === 'writing') return {
     title: '写字表 · 看拼音写字',
-    prompt: `生字拼音：${card.charPinyin}\n组词提示：${card.maskedWord}\n\n请在下方写出这个生字。`,
+    prompt: `本字拼音：${card.charPinyin}\n搭配拼音：${card.primaryWordPinyin}\n\n请在线下写出对应内容，然后按空格键或点击查看答案。`,
     answer: `生字：${card.char}\n拼音：${card.charPinyin}\n组词：${card.primaryWord}（${card.primaryWordPinyin}）\n词义：${card.primaryWordMeaning}\n另外的组词：\n${(card.additionalWords || []).map((word) => `${word.text}${word.pinyin ? `（${word.pinyin}）` : ''}：${word.meaning}`).join('\n')}`,
   };
   if (card.module === 'recognition') return {
     title: `识字表 · ${card.isReviewPronunciation ? '多音字复习' : '看拼音写字'}`,
-    prompt: `生字拼音：${card.pinyin}\n组词提示：${maskedRecognitionWord(card)}\n\n请在下方写出这个生字。`,
+    prompt: `本字拼音：${card.pinyin}\n搭配拼音：${card.primaryGroupPinyin}\n\n请在线下写出对应内容，然后按空格键或点击查看答案。`,
     answer: `生字：${card.char}\n本课读音：${card.pinyin}\n组词与词义：\n${(card.groups || []).map((word, index) => `${word}${card.meanings?.[index] ? `：${card.meanings[index]}` : ''}`).join('\n')}${card.isReviewPronunciation ? '\n（本题是识字表中的复习/多音字条目。）' : ''}`,
   };
   if (card.module === 'vocab') return {
     title: '词语表 · 拼音写词',
-    prompt: `词语拼音：${card.pinyin}\n\n请在下方写出对应的汉字词语。`,
+    prompt: `词语拼音：${card.pinyin}\n\n请在线下写出对应的汉字词语，然后按空格键或点击查看答案。`,
     answer: `词语：${card.word}\n拼音：${card.pinyin}${card.meaning ? `\n词义：${card.meaning}` : ''}`,
   };
   if (card.module === 'garden') {

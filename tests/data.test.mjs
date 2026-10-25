@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { textbookUnits, gardenUnits, contentVersion, unitForLesson } from '../data/catalog.js';
 import { writingItems, writingStats } from '../data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from '../data/recognition.js';
+import { RECOGNITION_GROUP_PINYIN } from '../data/recognition-pinyin.js';
 import { vocabItems, vocabStats } from '../data/vocab.js';
 import { gardenItems } from '../data/gardens.js';
 import { SOURCE_RECOGNITION_ROWS, SOURCE_WRITING_ROWS, SOURCE_VOCAB_ROWS } from '../data/source-tables.js';
@@ -44,6 +45,9 @@ assert.equal(recognitionAudit.unexplainedDeclaredGap, 0);
 assert.equal(new Set(recognitionItems.filter((item) => !item.isReviewPronunciation).map((item) => item.char)).size, recognitionStats.newCharacters);
 assert.ok(recognitionItems.every((item) => item.groups.length >= 1 && item.groups.length <= 3));
 assert.ok(recognitionItems.every((item) => item.meanings.length === item.groups.length && item.meanings.every((meaning) => meaning && !placeholder.test(meaning))));
+assert.ok(recognitionItems.every((item) => item.primaryGroupPinyin && /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/u.test(item.primaryGroupPinyin)));
+assert.ok(recognitionItems.every((item) => !/[\u3400-\u9fff]/u.test(item.primaryGroupPinyin)));
+assert.ok(recognitionItems.every((item) => RECOGNITION_GROUP_PINYIN[item.group]), 'Every recognition-card example word must have a checked full-word pinyin');
 
 assert.ok(vocabItems.every((item) => item.meaning && !placeholder.test(item.meaning)));
 assert.ok(vocabItems.every((item) => /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/u.test(item.pinyin)));

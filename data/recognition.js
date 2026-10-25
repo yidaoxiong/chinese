@@ -4,6 +4,7 @@ import { contentVersion, normalizeLessonNumber, unitForLesson } from './catalog.
 import { charMeanings, wordMeanings } from './meanings.js';
 import { CURATED_ADDITIONAL_GLOSSES } from './writing.js';
 import { vocabMeaningFor } from './vocab.js';
+import { recognitionGroupPinyinFor } from './recognition-pinyin.js';
 
 // 来源：附件 XLSX 的识字表。逐条保留教材课次与语文园地归属。
 
@@ -36,7 +37,7 @@ const RECOGNITION_GROUP_GLOSSES = {
   哟: [['哎哟', '表示惊讶或疼痛的叹词。'], ['哟呵', '表示惊讶或招呼的叹词。'], ['嗨哟', '劳动时表示用力的声音。']],
   抚: [['抚摸', '用手轻轻地摸。'], ['抚养', '照料并养育。'], ['安抚', '安慰使平静。']],
   睑: [['眼睑', '眼睛上下能开合的皮肤组织。'], ['睑缘', '眼睑的边缘。'], ['睑板', '眼睑内的板状组织。']],
-  任: [['任务', '指定担任的工作或责任。'], ['责任', '分内应做的事情。'], ['任意', '没有拘束，随意。']],
+  任: [['任姓', '姓氏“任”，在姓氏中读 rén。'], ['任务', '指定担任的工作或责任。'], ['责任', '分内应做的事情。']],
   搁: [['搁置', '放下暂不处理。'], ['搁浅', '船只因水浅不能航行。'], ['搁笔', '停笔不写。']],
   岔: [['岔道', '分岔的道路。'], ['岔路', '从主路分出的道路。'], ['岔开', '使事情或话题转向另一边。']],
   强: [['强大', '力量雄厚。'], ['坚强', '坚定有毅力。'], ['强壮', '身体健壮有力。']],
@@ -257,8 +258,19 @@ const RECOGNITION_GROUP_MEANINGS = Object.fromEntries(Object.values(RECOGNITION_
 const legacyGroupFor = (char, pinyin) => legacyRecognitionSeeds.find(([legacyChar, legacyPinyin]) => legacyChar === char && legacyPinyin === pinyin)?.[2] || '';
 const writingGroupsFor = (char) => (CURATED_ADDITIONAL_GLOSSES[char] || []).map(([word]) => word);
 
+const PRIMARY_GROUP_BY_READING = {
+  '任:rén': '任姓',
+  '冠:guān': '皇冠',
+  '冠:guàn': '冠军',
+  '强:qiǎng': '勉强',
+  '落:là': '丢三落四',
+  '撩:liáo': '撩拨',
+  '识:zhì': '默而识之',
+  '传:zhuàn': '传记',
+};
+
 function groupsFor(char, pinyin) {
-  const firstGroup = legacyGroupFor(char, pinyin) || sourceVocabItems.find((item) => item.word.includes(char))?.word || '';
+  const firstGroup = PRIMARY_GROUP_BY_READING[`${char}:${pinyin}`] || legacyGroupFor(char, pinyin) || sourceVocabItems.find((item) => item.word.includes(char))?.word || '';
   const candidates = [firstGroup, ...(RECOGNITION_GROUPS[char] || []), ...(EXTRA_GROUPS[char] || []), ...writingGroupsFor(char), ...sourceVocabItems.filter((item) => item.word.includes(char)).map((item) => item.word)];
   return [...new Set(candidates.filter(Boolean))].slice(0, 3);
 }
@@ -310,6 +322,7 @@ export const recognitionItems = flattened.map(({ lesson, char, pinyin, index }) 
     topic: review ? '识字表·多音字复习' : '识字表·生字认读',
     source: { prompt: '五年级上册《识字表》XLSX', answer: '五年级上册《识字表》XLSX' },
     group: groups[0],
+    primaryGroupPinyin: recognitionGroupPinyinFor(groups[0], char, pinyin),
     groups,
     meanings: groups.map((word) => wordMeanings[word] || RECOGNITION_GROUP_MEANINGS[word] || vocabMeaningFor(word) || charMeanings[char] || ''),
     isReviewPronunciation: review,

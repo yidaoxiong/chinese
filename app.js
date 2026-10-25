@@ -2,12 +2,11 @@ import { textbookUnits, gardenUnits, contentVersion } from './data/catalog.js';
 import { writingItems } from './data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from './data/recognition.js';
 import { vocabItems } from './data/vocab.js';
-import { gardenItems } from './data/gardens.js?v=3.3.1';
+import { gardenItems } from './data/gardens.js?v=3.3.2';
 import { MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectionLabel, unitLessonNumbers } from './js/selection.js';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.1';
-import { createHandwritingController } from './js/handwriting.js';
-import { canRateCard, canRevealAnswer, categoryLabel, needsFirstHandwriting, needsSecondHandwriting } from './js/practice-policy.js?v=3.3.1';
+import { answerHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.2';
+import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.3.2';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js';
 
 const GOAL = DAILY_TARGET;
@@ -27,8 +26,6 @@ const state = {
   session: null,
   usedTodayIds: new Set(),
   reverseGarden: false,
-  firstHandwriting: null,
-  secondHandwriting: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -250,31 +247,12 @@ function setRatingsEnabled(enabled) {
   document.querySelectorAll('.ratings button').forEach((button) => { button.disabled = !enabled; });
 }
 
-function handwritingReadyForRating() {
-  const session = state.session;
-  return canRateCard(session?.card, session);
-}
-
-function syncHandwritingStatus() {
-  const session = state.session;
-  if (!session?.card) return;
-  const hasFirst = needsFirstHandwriting(session.card);
-  if (hasFirst) $('firstWritingStatus').textContent = session.firstWritingDone ? '书写已完成，可以翻面核对。' : '请在画板中书写，再点“完成书写”。';
-  if (needsSecondHandwriting(session.card)) $('secondWritingStatus').textContent = session.secondWritingDone ? '第二次书写已完成，可以自评。' : '请在第二块画板中复写，再点“完成复写”。';
-  $('showAnswerButton').disabled = hasFirst && !session.firstWritingDone;
-  setRatingsEnabled(Boolean(session.answerRevealed && handwritingReadyForRating()));
-}
-
 function showCurrentCard() {
   const session = state.session;
   const card = session?.cards[session.index];
   if (!card) return;
   session.card = card;
   session.answerRevealed = false;
-  session.firstWritingDone = false;
-  session.secondWritingDone = false;
-  state.firstHandwriting.clear();
-  state.secondHandwriting.clear();
   session.reverse = card.module === 'garden' && card.subtype === 'literacy' && state.reverseGarden && Math.random() < .5;
   const question = questionForCard(card, { reverse: session.reverse });
   const total = session.cards.length;
@@ -291,49 +269,18 @@ function showCurrentCard() {
   $('answerReveal').classList.add('hidden');
   $('practiceCompare').classList.remove('has-answer');
   $('showAnswerButton').classList.remove('hidden');
-  $('firstWritingBlock').classList.toggle('hidden', !needsFirstHandwriting(card));
-  $('secondWritingBlock').classList.toggle('hidden', !needsSecondHandwriting(card));
-  if (card.module === 'garden' && ['accum_word', 'literacy'].includes(card.subtype)) {
-    const target = card.subtype === 'literacy' && card.isIdiom === false ? '词语' : '成语';
-    $('firstWritingLabel').textContent = session.reverse ? `根据释义写出${target}` : `先在这里写出${target}`;
-  } else {
-    $('firstWritingLabel').textContent = card.module === 'vocab' ? '先在这里写出词语' : '先在这里写出目标字';
-  }
-  $('secondWritingGuide').textContent = '再写一次';
+  $('showAnswerButton').disabled = false;
   setRatingsEnabled(false);
-  syncHandwritingStatus();
-  requestAnimationFrame(() => state.firstHandwriting.resize());
 }
 
 function revealAnswer() {
   const session = state.session;
   if (!session) return;
-  if (!canRevealAnswer(session.card, session)) {
-    $('firstWritingStatus').textContent = '请先在本页画板完成书写。';
-    return;
-  }
   session.answerRevealed = true;
   $('answerReveal').classList.remove('hidden');
   $('practiceCompare').classList.add('has-answer');
   $('showAnswerButton').classList.add('hidden');
-  syncHandwritingStatus();
-  requestAnimationFrame(() => state.secondHandwriting.resize());
-}
-
-function handwritingChanged(phase) {
-  const session = state.session;
-  if (!session || !needsFirstHandwriting(session.card)) return;
-  if (phase === 'first') session.firstWritingDone = false;
-  if (phase === 'second') session.secondWritingDone = false;
-  syncHandwritingStatus();
-}
-
-function handwritingDone(phase, { strokes }) {
-  const session = state.session;
-  if (!session || !needsFirstHandwriting(session.card)) return;
-  if (phase === 'first') session.firstWritingDone = Boolean(strokes);
-  if (phase === 'second' && needsSecondHandwriting(session.card)) session.secondWritingDone = Boolean(strokes);
-  syncHandwritingStatus();
+  setRatingsEnabled(true);
 }
 
 async function recordReview(card, rating) {
@@ -531,14 +478,6 @@ document.addEventListener('keydown', (event) => {
   revealAnswer();
 });
 
-state.firstHandwriting = createHandwritingController($('firstWritingBlock'), {
-  onChange: () => handwritingChanged('first'),
-  onDone: (result) => handwritingDone('first', result),
-});
-state.secondHandwriting = createHandwritingController($('secondWritingBlock'), {
-  onChange: () => handwritingChanged('second'),
-  onDone: (result) => handwritingDone('second', result),
-});
 bindRangeEvents();
 refreshDashboard();
 void initAuth();
