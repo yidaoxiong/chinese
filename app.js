@@ -6,7 +6,7 @@ import { pinyinReviewItems } from './data/pinyin-review.js';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
 import { CARD_CATEGORIES, MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectableUnits, selectionLabel } from './js/selection.js?v=3.4.0';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.4.0';
+import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.4.1';
 import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.4.0';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js?v=3.4.0';
 

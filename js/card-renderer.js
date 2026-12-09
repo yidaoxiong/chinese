@@ -52,6 +52,9 @@ export function questionForCard(card, { reverse = false } = {}) {
 }
 
 export function questionHtmlForCard(card, options = {}) {
+  if (card.module === 'pinyin-review') {
+    return `<div>词语拼音</div><div class="answer-focus word-focus" lang="zh-Latn">${escapeHtml(card.pinyin)}</div><p class="question-instruction">请在线下写出对应的汉字词语，然后按空格键或点击查看答案。</p>`;
+  }
   if (card.module === 'writing' || card.module === 'recognition') {
     const charPinyin = card.module === 'writing' ? card.charPinyin : card.pinyin;
     const wordPinyin = card.module === 'writing' ? card.primaryWordPinyin : card.primaryGroupPinyin;
