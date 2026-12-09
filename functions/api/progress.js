@@ -1,7 +1,7 @@
 import { ensureAuthTables, getSessionUser } from './_auth.js';
 
 const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-const allowedCategories = new Set(['recite', 'recognition', 'writing', 'vocab', 'garden', 'pinyin-review']);
+const allowedCategories = new Set(['recite', 'recognition', 'writing', 'vocab', 'garden', 'pinyin-review', 'mistakes']);
 const allowedRatings = new Set(['again', 'hard', 'good', 'easy']);
 
 async function ensureProgress(db) {
@@ -39,6 +39,17 @@ export async function onRequestGet({ request, env }) {
   await ensureAuthTables(env.DB); await ensureProgress(env.DB);
   const user = await getSessionUser(request, env.DB);
   if (!user) return json({ error: '请先登录。' }, 401);
+  const date = new URL(request.url).searchParams.get('date');
+  if (date !== null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: '日期格式无效。' }, 400);
+    const { results } = await env.DB.prepare(`
+      SELECT id AS reviewId, card_id AS cardId, category, rating, created_at AS reviewedAt
+      FROM chinese_review_log
+      WHERE user_id = ? AND study_date = ?
+      ORDER BY id ASC
+    `).bind(user.id, date).all();
+    return json({ date, reviews: results });
+  }
   const [{ results: cards }, { results: dailyStats }, { results: dailyModuleStats }] = await Promise.all([
     env.DB.prepare('SELECT card_id AS cardId, category, repetitions, ease_factor AS easeFactor, interval_days AS intervalDays, due_at AS dueAt, reviewed_at AS reviewedAt FROM chinese_card_progress WHERE user_id = ?').bind(user.id).all(),
     env.DB.prepare("SELECT study_date AS date, COUNT(*) AS learned, SUM(CASE WHEN rating IN ('good', 'easy') THEN 1 ELSE 0 END) AS remembered, SUM(CASE WHEN category = 'recite' THEN 1 ELSE 0 END) AS recite FROM chinese_review_log WHERE user_id = ? GROUP BY study_date ORDER BY study_date DESC LIMIT 60").bind(user.id).all(),
@@ -57,13 +68,13 @@ export async function onRequestPost({ request, env }) {
   if (body.rating === 'again') { repetitions = 0; interval = 0; ease = Math.max(1.3, ease - .2); }
   else { repetitions += 1; ease = Math.max(1.3, ease + (body.rating === 'easy' ? .15 : body.rating === 'hard' ? -.15 : 0)); interval = repetitions === 1 ? (body.rating === 'hard' ? 1 : body.rating === 'easy' ? 4 : 2) : Math.max(1, Math.round(interval * ease * (body.rating === 'hard' ? .75 : body.rating === 'easy' ? 1.3 : 1))); }
   const dueAt = new Date(Date.now() + (body.rating === 'again' ? 10 * 60 * 1000 : interval * 86400000)).toISOString();
-  await dbBatch(env.DB, user.id, body, { repetitions, ease, interval, dueAt });
+  const [, logResult] = await dbBatch(env.DB, user.id, body, { repetitions, ease, interval, dueAt });
   const dailyStat = await env.DB.prepare("SELECT COUNT(*) AS learned, SUM(CASE WHEN rating IN ('good', 'easy') THEN 1 ELSE 0 END) AS remembered FROM chinese_review_log WHERE user_id = ? AND study_date = ?").bind(user.id, body.date).first();
-  return json({ ok: true, card: { cardId: body.cardId, repetitions, easeFactor: ease, intervalDays: interval, dueAt }, dailyStat });
+  return json({ ok: true, reviewId: logResult.meta?.last_row_id, card: { cardId: body.cardId, repetitions, easeFactor: ease, intervalDays: interval, dueAt }, dailyStat });
 }
 
 async function dbBatch(db, userId, body, next) {
-  await db.batch([
+  return db.batch([
     db.prepare(`INSERT INTO chinese_card_progress (user_id, card_id, category, repetitions, ease_factor, interval_days, due_at, reviewed_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id, card_id) DO UPDATE SET category=excluded.category, repetitions=excluded.repetitions, ease_factor=excluded.ease_factor, interval_days=excluded.interval_days, due_at=excluded.due_at, reviewed_at=excluded.reviewed_at`).bind(userId, body.cardId, body.category, next.repetitions, next.ease, next.interval, next.dueAt, new Date().toISOString()),

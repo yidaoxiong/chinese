@@ -5,6 +5,7 @@ export const MODULES = [
   { id: 'vocab', label: '词语表', description: '根据拼音手写词语', categories: ['vocab'] },
   { id: 'garden', label: '语文园地', description: '日积月累与词句段运用', categories: ['garden'] },
   { id: 'pinyin-review', label: '看拼音写词语', description: '按单元或课文练习附件中的词语', categories: ['pinyin-review'] },
+  { id: 'mistakes', label: '错题', description: '重练订正过的字音、字形、词义和成语', categories: ['mistakes'] },
 ];
 
 export const CARD_CATEGORIES = new Set(MODULES.flatMap(({ categories }) => categories));

@@ -52,6 +52,9 @@ export function questionForCard(card, { reverse = false } = {}) {
 }
 
 export function questionHtmlForCard(card, options = {}) {
+  if (card.module === 'mistakes') {
+    return `<p class="mistake-prompt">${escapeHtml(card.prompt)}</p><p class="question-instruction">${escapeHtml(card.instruction)}</p>`;
+  }
   if (card.module === 'pinyin-review') {
     return `<div>词语拼音</div><div class="answer-focus word-focus" lang="zh-Latn">${escapeHtml(card.pinyin)}</div><p class="question-instruction">请在线下写出对应的汉字词语，然后按空格键或点击查看答案。</p>`;
   }
@@ -98,6 +101,9 @@ function gardenWordAnswer(card, answer) {
 }
 
 export function answerHtmlForCard(card, { reverse = false, moreWordsRevealed = false } = {}) {
+  if (card.module === 'mistakes') {
+    return `<div class="answer-focus word-focus">${lines(card.answer)}</div><p class="mistake-explanation">${escapeHtml(card.explanation)}</p>`;
+  }
   if (card.module === 'writing') {
     const additional = moreWordsHtml(card.additionalWords || [], moreWordsRevealed);
     return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.charPinyin)}</dd></div><div><dt>组词</dt><dd><strong class="answer-word answer-word-primary">${escapeHtml(card.primaryWord)}</strong>${card.primaryWordPinyin ? ` <small>${escapeHtml(card.primaryWordPinyin)}</small>` : ''}</dd></div><div><dt>词义</dt><dd>${escapeHtml(card.primaryWordMeaning)}</dd></div></dl>${additional}`;

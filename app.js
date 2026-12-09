@@ -3,17 +3,19 @@ import { writingItems } from './data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from './data/recognition.js';
 import { vocabItems } from './data/vocab.js';
 import { pinyinReviewItems } from './data/pinyin-review.js';
+import { mistakeItems } from './data/mistakes.js';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
-import { CARD_CATEGORIES, MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectableUnits, selectionLabel } from './js/selection.js?v=3.4.0';
+import { CARD_CATEGORIES, MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectableUnits, selectionLabel } from './js/selection.js?v=3.5.0';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.4.1';
-import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.4.0';
-import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js?v=3.4.0';
+import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.5.0';
+import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.5.0';
+import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js?v=3.5.0';
+import { createHistoryView } from './js/history.js';
 
 const GOAL = DAILY_TARGET;
 const DAILY_TOTAL = GOAL * MODULES.length;
 const modulesById = Object.fromEntries(MODULES.map((module) => [module.id, module]));
-const cards = [...writingItems, ...recognitionItems, ...vocabItems, ...gardenItems, ...pinyinReviewItems];
+const cards = [...writingItems, ...recognitionItems, ...vocabItems, ...gardenItems, ...pinyinReviewItems, ...mistakeItems];
 const cardsByModule = Object.fromEntries(MODULES.map((module) => [module.id, cards.filter((card) => categoriesForModule(module.id).includes(card.module))]));
 const pinyinReviewLessons = new Set(pinyinReviewItems.map((card) => card.lessonNumber));
 const pinyinReviewUnits = [...new Set(pinyinReviewItems.map((card) => card.textbookUnit))];
@@ -33,6 +35,7 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const historyView = createHistoryView({ cards, getUserId: () => state.user?.id, getLogs: () => state.logs });
 
 function getClientId() {
   let id = localStorage.getItem(CLIENT_KEY);
@@ -127,15 +130,18 @@ function refreshDashboard() {
   $('dueCount').textContent = cards.filter((card) => isDue(card, state.cardProgress)).length;
   $('learnedCount').textContent = Object.values(state.cardProgress).filter((item) => Number(item.repetitions) >= 3).length;
   $('totalCount').textContent = cards.length;
+  historyView.refresh();
 }
 
 function moduleCardCount(module, selection) { return cardsInSelection(cardsByModule[module] || [], module, selection).length; }
 
 function rangeUnits(module) {
+  if (module === 'mistakes') return [...new Set(mistakeItems.map((card) => card.textbookUnit))];
   return module === 'pinyin-review' ? pinyinReviewUnits : selectableUnits(module);
 }
 
 function rangeLessons(module, unitNumber) {
+  if (module === 'mistakes') return [];
   const lessons = textbookUnits.find((unit) => unit.number === unitNumber)?.lessons || [];
   return module === 'pinyin-review'
     ? lessons.filter((lesson) => pinyinReviewLessons.has(lesson.number))
@@ -190,7 +196,7 @@ function syncRangeControls() {
   $('recognitionAudit').classList.toggle('hidden', state.currentModule !== 'characters' || !state.selection.categories?.has('recognition'));
   $('rangeHint').textContent = candidates.length
     ? `${selectionLabel(state.selection, state.currentModule)} · 已选 ${candidates.length} 题；到期卡优先。`
-    : noCharacterCategory ? '请至少选择“写字表”或“识字表”。' : '请选择一个或多个单元或课文。';
+    : noCharacterCategory ? '请至少选择“写字表”或“识字表”。' : state.currentModule === 'mistakes' ? '请选择要练习的单元。' : '请选择一个或多个单元或课文。';
   $('startModuleButton').disabled = candidates.length === 0;
 }
 
@@ -207,7 +213,9 @@ function selectModule(moduleId) {
   const units = rangeUnits(moduleId);
   state.selection = { units: new Set(units), lessons: new Set(), categories: new Set(categoriesForModule(moduleId)) };
   $('rangeTitle').textContent = `${modulesById[moduleId].label} · 选择范围`;
-  $('rangeDescription').textContent = `${modulesById[moduleId].description}。可以选整个单元，也可以只选单篇课文。`;
+  $('rangeDescription').textContent = moduleId === 'mistakes'
+    ? '选择要重练的单元，每轮最多 20 题。'
+    : `${modulesById[moduleId].description}。可以选整个单元，也可以只选单篇课文。`;
   const audit = $('recognitionAudit');
   $('characterCategoryControl').classList.toggle('hidden', moduleId !== 'characters');
   if (moduleId === 'characters') {
@@ -311,12 +319,19 @@ function hideMoreWords() {
 async function recordReview(card, rating) {
   const next = progressForRating(state.cardProgress[card.id], rating);
   state.cardProgress[card.id] = next;
-  state.logs.push({ cardId: card.id, category: card.module, date: dateKey(), rating });
+  const log = { cardId: card.id, category: card.module, date: dateKey(), rating, localOnly: true };
+  const userId = state.user?.id;
+  state.logs.push(log);
   saveLocal();
-  if (!state.user) return;
+  if (!userId) return;
   try {
-    const response = await fetch('/api/progress', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cardId: card.id, category: card.module, date: dateKey(), rating }) });
+    const response = await fetch('/api/progress', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cardId: log.cardId, category: log.category, date: log.date, rating }) });
     if (!response.ok) throw new Error('同步暂时失败，已保存在本机。');
+    const { reviewId } = await response.json();
+    if (state.user?.id !== userId || !state.logs.includes(log)) return;
+    log.reviewId = reviewId;
+    delete log.localOnly;
+    saveLocal();
     setMessage('复习记录已同步。');
   } catch (error) {
     setMessage(error.message || '同步暂时失败，已保存在本机。');
@@ -328,6 +343,7 @@ async function rateCurrent(rating) {
   if (!session || !canRateCard(session.card, session)) return;
   document.querySelectorAll('.ratings button').forEach((button) => { button.disabled = true; });
   await recordReview(session.card, rating);
+  if (state.session !== session) return;
   session.index += 1;
   if (session.index >= session.cards.length) finishStudy(); else showCurrentCard();
   refreshDashboard();
@@ -400,11 +416,13 @@ function mergeProgress(localProgress, remoteCards) {
 
 async function loadProgress() {
   readLocal();
-  if (!state.user) { refreshDashboard(); return; }
+  const userId = state.user?.id;
+  if (!userId) { refreshDashboard(); return; }
   try {
     const response = await fetch('/api/progress');
     if (!response.ok) throw new Error('同步记录暂时不可用，继续使用本机记录。');
     const result = await response.json();
+    if (state.user?.id !== userId) return;
     state.cardProgress = mergeProgress(state.cardProgress, result.cards);
     state.serverStats = result.dailyStats || [];
     state.serverModuleStats = result.dailyModuleStats || [];

@@ -1,4 +1,4 @@
-import { CARD_CATEGORIES } from './selection.js?v=3.4.0';
+import { CARD_CATEGORIES } from './selection.js?v=3.5.0';
 
 export const PROGRESS_VERSION = 3;
 export const STATE_KEY = `chinese_card_progress_v${PROGRESS_VERSION}`;
