@@ -34,8 +34,8 @@ export function questionForCard(card, { reverse = false } = {}) {
     prompt: `本字拼音：${card.pinyin}\n搭配拼音：${card.primaryGroupPinyin}\n\n请在线下写出对应内容，然后按空格键或点击查看答案。`,
     answer: `生字：${card.char}\n本课读音：${card.pinyin}\n组词与词义：\n${(card.groups || []).map((word, index) => `${word}${card.meanings?.[index] ? `：${card.meanings[index]}` : ''}`).join('\n')}${card.isReviewPronunciation ? '\n（本题是识字表中的复习/多音字条目。）' : ''}`,
   };
-  if (card.module === 'vocab') return {
-    title: '词语表 · 拼音写词',
+  if (card.module === 'vocab' || card.module === 'pinyin-review') return {
+    title: card.module === 'vocab' ? '词语表 · 拼音写词' : '看拼音写词语',
     prompt: `词语拼音：${card.pinyin}\n\n请在线下写出对应的汉字词语，然后按空格键或点击查看答案。`,
     answer: `词语：${card.word}\n拼音：${card.pinyin}${card.meaning ? `\n词义：${card.meaning}` : ''}`,
   };
@@ -104,7 +104,7 @@ export function answerHtmlForCard(card, { reverse = false, moreWordsRevealed = f
     const additional = moreWordsHtml((card.groups || []).slice(1).map((word, index) => ({ text: word, meaning: card.meanings?.[index + 1] || '' })), moreWordsRevealed);
     return `<div class="answer-focus character-focus" aria-label="目标生字">${escapeHtml(card.char)}</div><dl class="answer-facts"><div><dt>本课读音</dt><dd>${escapeHtml(card.pinyin)}</dd></div></dl><h3 class="answer-section-title">三个组词</h3><div class="answer-words">${primary}</div>${additional}${card.isReviewPronunciation ? '<p class="answer-note">本题是识字表中的复习／多音字条目。</p>' : ''}`;
   }
-  if (card.module === 'vocab') return `<div class="answer-focus word-focus" aria-label="目标词语">${escapeHtml(card.word)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.pinyin)}</dd></div>${card.meaning ? `<div><dt>词义</dt><dd>${escapeHtml(card.meaning)}</dd></div>` : ''}</dl>`;
+  if (card.module === 'vocab' || card.module === 'pinyin-review') return `<div class="answer-focus word-focus" aria-label="目标词语">${escapeHtml(card.word)}</div><dl class="answer-facts"><div><dt>拼音</dt><dd>${escapeHtml(card.pinyin)}</dd></div>${card.meaning ? `<div><dt>词义</dt><dd>${escapeHtml(card.meaning)}</dd></div>` : ''}</dl>`;
   if (card.module === 'garden' && card.subtype === 'poem') {
     const answer = card.answer || {};
     const keyWords = (answer.keyWords || []).map(([word, meaning]) => wordRow(word, meaning)).join('');

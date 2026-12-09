@@ -1,19 +1,22 @@
-import { textbookUnits, gardenUnits, contentVersion } from './data/catalog.js';
+import { textbookUnits } from './data/catalog.js';
 import { writingItems } from './data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from './data/recognition.js';
 import { vocabItems } from './data/vocab.js';
+import { pinyinReviewItems } from './data/pinyin-review.js';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
-import { MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectionLabel, unitLessonNumbers } from './js/selection.js';
+import { CARD_CATEGORIES, MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectableUnits, selectionLabel } from './js/selection.js?v=3.4.0';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
-import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.3.4';
-import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.3.2';
-import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js';
+import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.4.0';
+import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.4.0';
+import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js?v=3.4.0';
 
 const GOAL = DAILY_TARGET;
 const DAILY_TOTAL = GOAL * MODULES.length;
 const modulesById = Object.fromEntries(MODULES.map((module) => [module.id, module]));
-const cards = [...writingItems, ...recognitionItems, ...vocabItems, ...gardenItems];
+const cards = [...writingItems, ...recognitionItems, ...vocabItems, ...gardenItems, ...pinyinReviewItems];
 const cardsByModule = Object.fromEntries(MODULES.map((module) => [module.id, cards.filter((card) => categoriesForModule(module.id).includes(card.module))]));
+const pinyinReviewLessons = new Set(pinyinReviewItems.map((card) => card.lessonNumber));
+const pinyinReviewUnits = [...new Set(pinyinReviewItems.map((card) => card.textbookUnit))];
 const state = {
   user: null,
   cardProgress: {},
@@ -73,7 +76,7 @@ function toggleAuthPanel() {
 function localModuleStats() { return moduleStats(state.logs, dateKey()); }
 
 function remoteModuleStats() {
-  const result = Object.fromEntries(['writing', 'recognition', 'vocab', 'garden'].map((module) => [module, { completed: 0, remembered: 0 }]));
+  const result = Object.fromEntries([...CARD_CATEGORIES].map((module) => [module, { completed: 0, remembered: 0 }]));
   for (const row of state.serverModuleStats || []) {
     if (row.date && row.date !== dateKey()) continue;
     const module = row.category || row.module;
@@ -128,13 +131,21 @@ function refreshDashboard() {
 
 function moduleCardCount(module, selection) { return cardsInSelection(cardsByModule[module] || [], module, selection).length; }
 
-function checkedUnitNumbers() { return [...state.selection.units].sort((a, b) => a - b); }
-function checkedLessonNumbers() { return [...state.selection.lessons].sort((a, b) => a - b); }
+function rangeUnits(module) {
+  return module === 'pinyin-review' ? pinyinReviewUnits : selectableUnits(module);
+}
+
+function rangeLessons(module, unitNumber) {
+  const lessons = textbookUnits.find((unit) => unit.number === unitNumber)?.lessons || [];
+  return module === 'pinyin-review'
+    ? lessons.filter((lesson) => pinyinReviewLessons.has(lesson.number))
+    : lessons;
+}
 
 function renderRangeList() {
   const module = state.currentModule;
   const isGarden = module === 'garden';
-  const units = isGarden ? gardenUnits : textbookUnits.map((unit) => unit.number);
+  const units = rangeUnits(module);
   const selection = state.selection;
   $('rangeList').innerHTML = units.map((unitNumber) => {
     const unit = textbookUnits.find((entry) => entry.number === unitNumber);
@@ -143,7 +154,7 @@ function renderRangeList() {
       const gardenCount = cardsByModule.garden.filter((card) => card.textbookUnit === unitNumber).length;
       return `<details class="unit-range" data-unit-range="${unitNumber}" open><summary><input data-unit-checkbox="${unitNumber}" type="checkbox" ${selection.units.has(unitNumber) ? 'checked' : ''} aria-label="选择第${unitNumber}单元园地" /><span class="unit-name">第${unitNumber}单元·语文园地</span><span class="unit-count">${gardenCount} 题</span></summary><div class="lesson-list"><label class="lesson-option garden-row"><input data-garden-checkbox="${unitNumber}" type="checkbox" ${selection.units.has(unitNumber) ? 'checked' : ''} /><span>整组园地知识点</span><em>${gardenCount} 题</em></label></div></details>`;
     }
-    const lessons = unit?.lessons || [];
+    const lessons = rangeLessons(module, unitNumber);
     return `<details class="unit-range" data-unit-range="${unitNumber}" open><summary><input data-unit-checkbox="${unitNumber}" type="checkbox" ${selection.units.has(unitNumber) ? 'checked' : ''} aria-label="选择第${unitNumber}单元" /><span class="unit-name">${esc(unit?.title || `第${unitNumber}单元`)}</span><span class="unit-count">${count} 题</span></summary><div class="lesson-list">${lessons.map((lesson) => {
       const lessonCount = moduleCardCount(module, { units: new Set(), lessons: new Set([lesson.number]), categories: selection.categories });
       return `<label class="lesson-option"><input data-lesson-checkbox="${lesson.number}" data-parent-unit="${unitNumber}" type="checkbox" ${selection.units.has(unitNumber) || selection.lessons.has(lesson.number) ? 'checked' : ''} /><span>第${lesson.number}课 · ${esc(lesson.title)}</span><small>${lessonCount} 题</small></label>`;
@@ -154,7 +165,7 @@ function renderRangeList() {
 
 function syncRangeControls() {
   const isGarden = state.currentModule === 'garden';
-  const units = isGarden ? gardenUnits : textbookUnits.map((unit) => unit.number);
+  const units = rangeUnits(state.currentModule);
   const selectedCount = units.filter((unit) => state.selection.units.has(unit)).length;
   const all = selectedCount === units.length;
   $('selectAllUnits').checked = all;
@@ -184,8 +195,7 @@ function syncRangeControls() {
 }
 
 function setAllRange(checked) {
-  const isGarden = state.currentModule === 'garden';
-  const units = isGarden ? gardenUnits : textbookUnits.map((unit) => unit.number);
+  const units = rangeUnits(state.currentModule);
   state.selection.units = checked ? new Set(units) : new Set();
   state.selection.lessons = new Set();
   renderRangeList();
@@ -194,7 +204,7 @@ function setAllRange(checked) {
 function selectModule(moduleId) {
   if (!modulesById[moduleId]) return;
   state.currentModule = moduleId;
-  const units = moduleId === 'garden' ? gardenUnits : textbookUnits.map((unit) => unit.number);
+  const units = rangeUnits(moduleId);
   state.selection = { units: new Set(units), lessons: new Set(), categories: new Set(categoriesForModule(moduleId)) };
   $('rangeTitle').textContent = `${modulesById[moduleId].label} · 选择范围`;
   $('rangeDescription').textContent = `${modulesById[moduleId].description}。可以选整个单元，也可以只选单篇课文。`;
@@ -422,7 +432,9 @@ function bindRangeEvents() {
     if (input.matches('[data-unit-checkbox]')) {
       const unit = Number(input.dataset.unitCheckbox);
       if (input.checked) state.selection.units.add(unit); else state.selection.units.delete(unit);
-      if (state.currentModule !== 'garden') for (const lesson of unitLessonNumbers(unit)) state.selection.lessons.delete(lesson);
+      if (state.currentModule !== 'garden') {
+        for (const lesson of rangeLessons(state.currentModule, unit)) state.selection.lessons.delete(lesson.number);
+      }
       renderRangeList();
     } else if (input.matches('[data-garden-checkbox]')) {
       const unit = Number(input.dataset.gardenCheckbox);
@@ -432,7 +444,7 @@ function bindRangeEvents() {
       const lesson = Number(input.dataset.lessonCheckbox);
       if (input.checked) state.selection.lessons.add(lesson); else state.selection.lessons.delete(lesson);
       const unit = Number(input.dataset.parentUnit);
-      const lessons = unitLessonNumbers(unit);
+      const lessons = rangeLessons(state.currentModule, unit).map((entry) => entry.number);
       if (state.selection.units.has(unit)) {
         state.selection.units.delete(unit);
         lessons.forEach((number) => state.selection.lessons.add(number));

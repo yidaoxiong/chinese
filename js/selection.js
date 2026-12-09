@@ -4,7 +4,10 @@ export const MODULES = [
   { id: 'characters', label: '汉字', description: '合并写字表与识字表，看拼音和组词练习书写', categories: ['writing', 'recognition'] },
   { id: 'vocab', label: '词语表', description: '根据拼音手写词语', categories: ['vocab'] },
   { id: 'garden', label: '语文园地', description: '日积月累与词句段运用', categories: ['garden'] },
+  { id: 'pinyin-review', label: '看拼音写词语', description: '按单元或课文练习附件中的词语', categories: ['pinyin-review'] },
 ];
+
+export const CARD_CATEGORIES = new Set(MODULES.flatMap(({ categories }) => categories));
 
 export function categoriesForModule(module) {
   return MODULES.find((item) => item.id === module)?.categories || [module];
@@ -30,7 +33,7 @@ export function normalizeSelection(selection = {}) {
   const lessons = new Set([...selection.lessons || []].map(Number).filter((number) => number >= 1 && number <= 25));
   const categories = selection.categories === undefined
     ? null
-    : new Set([...selection.categories || []].filter((category) => ['writing', 'recognition', 'vocab', 'garden'].includes(category)));
+    : new Set([...selection.categories || []].filter((category) => CARD_CATEGORIES.has(category)));
   return { units, lessons, categories };
 }
 

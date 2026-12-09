@@ -60,7 +60,7 @@ button, p, h1, h2, h3, span, small, dd { overflow-wrap: anywhere; }
 .overall-summary strong { color: var(--orange-deep); font-size: 23px; }
 .overall-summary span, .overall-summary em { color: var(--muted); font-size: 11px; font-style: normal; }
 .overall-summary em { margin-top: 4px; }
-.module-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.module-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .module-card { position: relative; min-height: 176px; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,253,249,.9); text-align: left; color: var(--ink); transition: transform .18s, border-color .18s, box-shadow .18s; }
 .module-card:hover, .module-card:focus-visible { border-color: #e2a17d; box-shadow: 0 12px 28px rgba(180, 88, 54, .1); transform: translateY(-2px); outline: 0; }
 .module-card .module-icon { display: grid; place-items: center; width: 39px; height: 39px; margin-bottom: 13px; color: #fff; background: var(--orange); border-radius: 13px 13px 13px 4px; font-weight: 800; }
@@ -236,7 +236,6 @@ footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; 
   .hero { padding: 32px 25px 20px; }
   .hero h2 { font-size: 40px; }
   .module-cards, .dashboard { grid-template-columns: repeat(2, 1fr); }
-  .module-card:last-child { grid-column: 1 / -1; }
   .module-card { min-height: 165px; padding: 16px; }
   .section-lead { display: block; }
   .overall-summary { width: max-content; margin-top: 13px; text-align: left; }
@@ -267,7 +266,6 @@ footer { margin-top: 27px; color: #a2958a; text-align: center; font-size: 11px; 
   .brand h1 { font-size: 16px; }
   .account-button { min-height: 40px; padding: 8px 9px; font-size: 12px; }
   .module-cards, .dashboard { grid-template-columns: minmax(0, 1fr); }
-  .module-card:last-child { grid-column: auto; }
   .hero { padding-inline: 20px; }
   .hero h2 { font-size: clamp(32px, 10vw, 40px); }
   .range-panel, .module-progress-panel, .how, .study { padding-left: 14px; padding-right: 14px; }

@@ -1,3 +1,5 @@
+import { CARD_CATEGORIES } from './selection.js?v=3.4.0';
+
 export const PROGRESS_VERSION = 3;
 export const STATE_KEY = `chinese_card_progress_v${PROGRESS_VERSION}`;
 export const LOG_KEY = `chinese_review_log_v${PROGRESS_VERSION}`;
@@ -58,7 +60,7 @@ export function progressForRating(old, rating, now = Date.now()) {
 export function logsForDate(logs = [], date = dateKey()) { return logs.filter((log) => log.date === date); }
 
 export function moduleStats(logs = [], date = dateKey()) {
-  const result = Object.fromEntries(['writing', 'recognition', 'vocab', 'garden'].map((module) => [module, { completed: 0, remembered: 0 }]));
+  const result = Object.fromEntries([...CARD_CATEGORIES].map((module) => [module, { completed: 0, remembered: 0 }]));
   for (const log of logsForDate(logs, date)) {
     const module = result[log.category]; if (!module) continue;
     module.completed += 1;

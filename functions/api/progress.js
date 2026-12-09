@@ -1,7 +1,7 @@
 import { ensureAuthTables, getSessionUser } from './_auth.js';
 
 const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-const allowedCategories = new Set(['recite', 'recognition', 'writing', 'vocab', 'garden']);
+const allowedCategories = new Set(['recite', 'recognition', 'writing', 'vocab', 'garden', 'pinyin-review']);
 const allowedRatings = new Set(['again', 'hard', 'good', 'easy']);
 
 async function ensureProgress(db) {

@@ -4,6 +4,7 @@ import { writingItems, writingStats } from '../data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from '../data/recognition.js';
 import { RECOGNITION_GROUP_PINYIN } from '../data/recognition-pinyin.js';
 import { vocabItems, vocabStats } from '../data/vocab.js';
+import { pinyinReviewItems } from '../data/pinyin-review.js';
 import { gardenItems } from '../data/gardens.js';
 import { SOURCE_RECOGNITION_ROWS, SOURCE_WRITING_ROWS, SOURCE_VOCAB_ROWS } from '../data/source-tables.js';
 
@@ -55,6 +56,12 @@ assert.ok(vocabItems.every((item) => /[āáǎàēéěèīíǐìōóǒòūúǔù�
 assertUniqueIds(writingItems, 'writing');
 assertUniqueIds(recognitionItems, 'recognition');
 assertUniqueIds(vocabItems, 'vocabulary');
+assertUniqueIds([...writingItems, ...recognitionItems, ...vocabItems, ...gardenItems, ...pinyinReviewItems], 'all cards');
+assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(pinyinReviewItems, (card) => card.lessonNumber)).map(([lesson, entries]) => [lesson, entries.length])), { 1: 16, 2: 15, 4: 32, 5: 29, 6: 14, 7: 33 });
+assert.ok(pinyinReviewItems.every((card) => card.textbookUnit === unitForLesson(card.lessonNumber)
+  && card.source.startsWith(`第${card.lessonNumber}课`)
+  && card.meaning && !placeholder.test(card.meaning)
+  && card.pinyin.split(' ').length === card.word.length));
 
 // Garden content is tested independently and remains outside this source replacement.
 assert.ok(gardenItems.length > 0 && gardenItems.every((item) => item.topic && item.textbookUnit && item.gardenSection && item.subtype && item.stimulus && item.expectedResponse && item.answer));
