@@ -3,7 +3,7 @@ import { writingItems } from './data/writing.js';
 import { recognitionItems, recognitionStats, recognitionAudit } from './data/recognition.js';
 import { vocabItems } from './data/vocab.js';
 import { pinyinReviewItems } from './data/pinyin-review.js';
-import { mistakeItems } from './data/mistakes.js';
+import { mistakeItems } from './data/mistakes.js?v=3.5.1';
 import { gardenItems } from './data/gardens.js?v=3.3.2';
 import { CARD_CATEGORIES, MODULES, cardsInSelection, categoriesForModule, combineModuleStats, emptySelection, selectableUnits, selectionLabel } from './js/selection.js?v=3.5.0';
 import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
