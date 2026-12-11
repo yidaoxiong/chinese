@@ -4,11 +4,38 @@ import { createHash } from 'node:crypto';
 import { onRequestGet, onRequestPost } from '../functions/api/progress.js';
 import { combineDailyReviews } from '../js/history.js';
 import { mistakeItems } from '../data/mistakes.js';
-import { questionHtmlForCard } from '../js/card-renderer.js';
+import { lessonMeta } from '../data/catalog.js';
+import { questionHtmlForCard, answerHtmlForCard, displaySource } from '../js/card-renderer.js';
+import { cardsInSelection } from '../js/selection.js';
 
 assert.equal(new Set(mistakeItems.map(({ id }) => id)).size, mistakeItems.length);
-assert.equal(new Set(mistakeItems.map(({ subtype }) => subtype)).size, 6);
+assert.deepEqual(new Set(mistakeItems.map(({ subtype }) => subtype)),
+  new Set(['spelling', 'sound', 'polyphone', 'characters', 'meaning', 'idiom', 'quote']));
 assert.ok(mistakeItems.every((card) => card.answer && card.explanation && questionHtmlForCard(card).includes('mistake-prompt')));
+const spellingCards = mistakeItems.filter(({ subtype }) => subtype === 'spelling');
+assert.equal(new Set(spellingCards.map((card) => [card.textbookUnit, card.lessonNumber, card.answer].join('/'))).size, spellingCards.length);
+for (const card of mistakeItems) {
+  if (card.lessonNumber !== null) {
+    const lesson = lessonMeta(card.lessonNumber);
+    assert.equal(card.textbookUnit, lesson.unit, card.id);
+    assert.equal(displaySource(card), '第' + lesson.number + '课 · ' + lesson.title);
+  } else {
+    assert.match(displaySource(card), /复习|语文园地/);
+  }
+}
+const secondUnit = cardsInSelection(mistakeItems, 'mistakes', { units: [2] });
+for (const [id, lessonNumber] of [
+  ['guerrilla', 4], ['spacing', 4], ['countless-or-endless', 4],
+  ['classic', 5], ['coerce-strong', 5], ['dive', 6], ['howl-similar', 6],
+  ['motionless', 7], ['abcc-pattern', 7], ['selfless-bravery', null], ['cherish-time-mao', null],
+]) {
+  const card = secondUnit.find((item) => item.id === 'mistakes.' + id);
+  assert.equal(card?.lessonNumber, lessonNumber);
+}
+const maoCard = secondUnit.find((card) => card.id === 'mistakes.cherish-time-mao');
+assert.match(displaySource(maoCard), /语文园地二 · 日积月累/);
+assert.doesNotMatch(questionHtmlForCard(maoCard), /只争朝夕/);
+assert.match(answerHtmlForCard(maoCard), /只争朝夕/);
 
 const sqlite = new DatabaseSync(':memory:');
 const env = { DB: {
