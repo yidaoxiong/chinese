@@ -31,7 +31,7 @@ function reviewContent(card, cardId) {
   return card.reviewTitle || card.word || card.char || card.answer?.title || card.answer?.text || card.topic || card.title || cardId;
 }
 
-export function createHistoryView({ cards, getUserId, getLogs }) {
+export function createHistoryView({ cards, getUserId, getLogs, onRetry }) {
   const panel = document.getElementById('studyHistory');
   const date = document.getElementById('historyDate');
   const status = document.getElementById('historyStatus');
@@ -63,7 +63,10 @@ export function createHistoryView({ cards, getUserId, getLogs }) {
       const title = reviewContent(card, review.cardId);
       const details = [categoryLabel(card || { module: review.category }), card?.textbookUnit ? `第${card.textbookUnit}单元` : '', card ? displaySource(card) : ''].filter(Boolean);
       const rating = Object.hasOwn(ratings, review.rating) ? review.rating : '';
-      return `<li><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(details.join(' · '))}</small></div><span class="review-rating ${rating}">${ratings[rating] || '未评级'}</span></li>`;
+      const description = `<span class="review-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(details.join(' · '))}</small></span>`;
+      const badge = `<span class="review-rating ${rating}">${ratings[rating] || '未评级'}</span>`;
+      if (!card) return `<li><div class="review-entry">${description}${badge}<small class="review-action">原题已不在题库</small></div></li>`;
+      return `<li><button type="button" class="review-entry review-retry" data-retry-card="${escapeHtml(card.id)}">${description}${badge}<span class="review-action">重新打卡 <span aria-hidden="true">→</span></span></button></li>`;
     }).join('');
   }
 
@@ -115,8 +118,21 @@ export function createHistoryView({ cards, getUserId, getLogs }) {
   document.getElementById('historyPrev').addEventListener('click', () => moveDate(-1));
   document.getElementById('historyNext').addEventListener('click', () => moveDate(1));
   document.getElementById('historyToday').addEventListener('click', () => setDate(dateKey()));
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-retry-card]');
+    if (!button || !list.contains(button)) return;
+    const card = cardIndex.get(button.dataset.retryCard);
+    if (card) onRetry(card);
+  });
 
   return {
+    focus(cardId) {
+      panel.open = true;
+      const button = [...list.querySelectorAll('[data-retry-card]')].find((row) => row.dataset.retryCard === cardId);
+      const destination = button || panel.querySelector('summary');
+      destination.focus({ preventScroll: true });
+      destination.scrollIntoView({ block: 'nearest' });
+    },
     refresh() {
       if (!panel.open) return;
       if (loadedUser !== getUserId() || loadedDate !== date.value) void load();

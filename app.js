@@ -10,7 +10,7 @@ import { buildSession, isDue, DAILY_TARGET } from './js/session.js';
 import { answerHtmlForCard, questionHtmlForCard, questionForCard, displaySource } from './js/card-renderer.js?v=3.5.0';
 import { canRateCard, categoryLabel } from './js/practice-policy.js?v=3.5.0';
 import { CLIENT_KEY, dateKey, emptyProgress, loadLocalProgress, moduleStats, progressForRating, saveLocalProgress, userStorageKey } from './js/progress.js?v=3.5.0';
-import { createHistoryView } from './js/history.js';
+import { createHistoryView } from './js/history.js?v=3.5.3';
 
 const GOAL = DAILY_TARGET;
 const DAILY_TOTAL = GOAL * MODULES.length;
@@ -35,7 +35,7 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const historyView = createHistoryView({ cards, getUserId: () => state.user?.id, getLogs: () => state.logs });
+const historyView = createHistoryView({ cards, getUserId: () => state.user?.id, getLogs: () => state.logs, onRetry: startHistoryRetry });
 
 function getClientId() {
   let id = localStorage.getItem(CLIENT_KEY);
@@ -131,6 +131,7 @@ function refreshDashboard() {
   $('learnedCount').textContent = Object.values(state.cardProgress).filter((item) => Number(item.repetitions) >= 3).length;
   $('totalCount').textContent = cards.length;
   historyView.refresh();
+  if (state.session?.historyRetry && state.session.owner !== localUserId()) closeHistoryRetry();
 }
 
 function moduleCardCount(module, selection) { return cardsInSelection(cardsByModule[module] || [], module, selection).length; }
@@ -209,6 +210,7 @@ function setAllRange(checked) {
 
 function selectModule(moduleId) {
   if (!modulesById[moduleId]) return;
+  state.session = null;
   state.currentModule = moduleId;
   const units = rangeUnits(moduleId);
   state.selection = { units: new Set(units), lessons: new Set(), categories: new Set(categoriesForModule(moduleId)) };
@@ -251,8 +253,18 @@ function startModule(isExtra = false) {
   if (!candidates.length) { showNotice('当前范围没有可练习的题目，请重新选择。'); return; }
   const session = buildSession({ candidates, progress: state.cardProgress, usedTodayIds: state.usedTodayIds, target: GOAL, order: selectedOrder(), isExtra });
   if (!session.cards.length) { showNotice('当前范围的题目今天都已练过；请选择其他范围，或明天再来。'); return; }
-  state.session = session;
   session.cards.forEach((card) => state.usedTodayIds.add(card.id));
+  openStudy(session);
+}
+
+function startHistoryRetry(card) {
+  openStudy({ cards: [card], index: 0, historyRetry: true, owner: localUserId() });
+  $('cardTitle').focus({ preventScroll: true });
+}
+
+function openStudy(session) {
+  state.session = session;
+  $('studyBackButton').textContent = session.historyRetry ? '← 返回学习回顾' : '← 返回范围';
   $('rangePanel').classList.add('hidden');
   $('studyPanel').classList.remove('hidden');
   $('card').classList.remove('hidden');
@@ -272,11 +284,11 @@ function showCurrentCard() {
   session.card = card;
   session.answerRevealed = false;
   session.moreWordsRevealed = false;
-  session.reverse = card.module === 'garden' && card.subtype === 'literacy' && state.reverseGarden && Math.random() < .5;
+  session.reverse = !session.historyRetry && card.module === 'garden' && card.subtype === 'literacy' && state.reverseGarden && Math.random() < .5;
   const question = questionForCard(card, { reverse: session.reverse });
   const total = session.cards.length;
-  $('studyCount').textContent = `${session.isExtra ? '加练' : '本轮'}第 ${session.index + 1} / ${total} 题`;
-  $('studyStatus').textContent = session.isExtra ? '额外复习' : '本轮专注';
+  $('studyCount').textContent = `${session.historyRetry ? '重练' : session.isExtra ? '加练' : '本轮'}第 ${session.index + 1} / ${total} 题`;
+  $('studyStatus').textContent = session.historyRetry ? '学习回顾' : session.isExtra ? '额外复习' : '本轮专注';
   $('studyProgressBar').style.width = `${session.index / total * 100}%`;
   $('cardModule').textContent = categoryLabel(card);
   $('cardUnit').textContent = `第${card.textbookUnit || '—'}单元`;
@@ -294,7 +306,7 @@ function showCurrentCard() {
 
 function revealAnswer() {
   const session = state.session;
-  if (!session) return;
+  if (!session || session.answerRevealed || session.index >= session.cards.length) return;
   session.answerRevealed = true;
   $('answerReveal').classList.remove('hidden');
   $('practiceCompare').classList.add('has-answer');
@@ -340,13 +352,16 @@ async function recordReview(card, rating) {
 
 async function rateCurrent(rating) {
   const session = state.session;
-  if (!session || !canRateCard(session.card, session)) return;
-  document.querySelectorAll('.ratings button').forEach((button) => { button.disabled = true; });
+  if (!session || session.ratingPending || session.index >= session.cards.length || !canRateCard(session.card, session)) return;
+  if (session.historyRetry && session.owner !== localUserId()) { closeHistoryRetry(); return; }
+  session.ratingPending = true;
+  setRatingsEnabled(false);
+  if (session.historyRetry) state.usedTodayIds.add(session.card.id);
   await recordReview(session.card, rating);
   if (state.session !== session) return;
+  session.ratingPending = false;
   session.index += 1;
-  if (session.index >= session.cards.length) finishStudy(); else showCurrentCard();
-  refreshDashboard();
+  if (session.index >= session.cards.length) finishStudy(); else { showCurrentCard(); refreshDashboard(); }
 }
 
 function finishStudy() {
@@ -355,12 +370,24 @@ function finishStudy() {
   $('card').classList.add('hidden');
   $('completeState').classList.remove('hidden');
   $('studyProgressBar').style.width = '100%';
-  $('completeTitle').textContent = session?.isExtra ? '本轮加练完成！' : `${modulesById[state.currentModule]?.label || '本模块'}本轮完成！`;
-  $('completeMessage').textContent = `本轮完成 ${completed} 题。${completed < GOAL ? `当前范围只有 ${completed} 题，已按实际数量出题。` : '需要的话，可以选择其他范围继续练习。'}`;
+  $('moreModuleButton').classList.toggle('hidden', Boolean(session?.historyRetry));
+  $('completeBackButton').textContent = session?.historyRetry ? '返回学习回顾' : '回到模块选择';
+  $('completeTitle').textContent = session?.historyRetry ? '重新打卡完成！' : session?.isExtra ? '本轮加练完成！' : `${modulesById[state.currentModule]?.label || '本模块'}本轮完成！`;
+  $('completeMessage').textContent = session?.historyRetry ? '这次练习已记入今天，原来的记录保留。'
+    : `本轮完成 ${completed} 题。${completed < GOAL ? `当前范围只有 ${completed} 题，已按实际数量出题。` : '需要的话，可以选择其他范围继续练习。'}`;
   refreshDashboard();
+  if (session?.historyRetry) $('completeTitle').focus({ preventScroll: true });
+}
+
+function closeHistoryRetry() {
+  const cardId = state.session?.cards[0]?.id;
+  state.session = null;
+  $('studyPanel').classList.add('hidden');
+  historyView.focus(cardId);
 }
 
 function closeStudy() {
+  if (state.session?.historyRetry) { closeHistoryRetry(); return; }
   state.session = null;
   $('studyPanel').classList.add('hidden');
   $('rangePanel').classList.remove('hidden');
@@ -499,7 +526,7 @@ $('clearUnits').addEventListener('click', () => setAllRange(false));
 $('startModuleButton').addEventListener('click', () => startModule(false));
 $('rangeBackButton').addEventListener('click', goHome);
 $('studyBackButton').addEventListener('click', closeStudy);
-$('completeBackButton').addEventListener('click', goHome);
+$('completeBackButton').addEventListener('click', () => state.session?.historyRetry ? closeHistoryRetry() : goHome());
 $('moreModuleButton').addEventListener('click', () => startModule(true));
 $('accountButton').addEventListener('click', toggleAuthPanel);
 $('closeAuthButton').addEventListener('click', () => setAuthPanelOpen(false));
@@ -518,7 +545,7 @@ document.addEventListener('keydown', (event) => {
     setAuthPanelOpen(false);
     return;
   }
-  if (event.code !== 'Space' || !state.session) return;
+  if (event.code !== 'Space' || !state.session || state.session.index >= state.session.cards.length) return;
   const target = event.target;
   if (target.matches('input, textarea, select, button, a, [contenteditable="true"]')) return;
   event.preventDefault();

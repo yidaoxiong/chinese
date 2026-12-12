@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f6efe5" />
   <title>五上语文·五模块打卡</title>
-  <link rel="stylesheet" href="styles.css?v=3.5.0" />
+  <link rel="stylesheet" href="styles.css?v=3.5.3" />
 </head>
 <body>
   <main class="shell">
@@ -40,7 +40,7 @@
       <article id="card" class="card">
         <div class="card-meta"><span id="cardModule">模块</span><span id="cardUnit">第 1 单元</span></div>
         <div class="card-meta secondary-meta"><span id="cardTopic">主题</span><span id="cardSource">来源</span></div>
-        <h2 id="cardTitle">准备好了吗？</h2>
+        <h2 id="cardTitle" tabindex="-1">准备好了吗？</h2>
         <div id="practiceCompare" class="practice-compare">
           <section class="question-side" aria-label="题目">
             <div id="questionText" class="question-text"></div>
@@ -54,7 +54,7 @@
           </section>
         </div>
       </article>
-      <div id="completeState" class="complete hidden"><span>✦</span><h2 id="completeTitle">本模块完成！</h2><p id="completeMessage"></p><div class="complete-actions"><button id="moreModuleButton" class="secondary" type="button">继续加练</button><button id="completeBackButton" class="primary" type="button">回到模块选择</button></div></div>
+      <div id="completeState" class="complete hidden"><span>✦</span><h2 id="completeTitle" tabindex="-1">本模块完成！</h2><p id="completeMessage"></p><div class="complete-actions"><button id="moreModuleButton" class="secondary" type="button">继续加练</button><button id="completeBackButton" class="primary" type="button">回到模块选择</button></div></div>
     </section>
 
     <details id="studyHistory" class="panel module-progress-panel">
@@ -66,12 +66,13 @@
         <button id="historyToday" class="secondary compact" type="button">今天</button>
       </div>
       <p id="historyStatus" class="hint" aria-live="polite"></p>
+      <p class="hint">点任一题重新打卡，完成后会新增一条今天的记录。</p>
       <ul id="historyList" class="review-list"></ul>
     </details>
     <section class="panel how"><p class="eyebrow">使用提示</p><h2>回忆与书写，都是记忆的一部分。</h2><div><article><b>1</b><p>选模块和范围；题库不足 20 题时按实际数量出题。</p></article><article><b>2</b><p>先看拼音或提示，在线下完成书写；再按空格键或点击查看答案。</p></article><article><b>3</b><p>如实评级，困难的卡片会更快回来；五个模块分别记录进度。</p></article></div></section>
-    <footer>五上语文学习网页 · 内容整理自所附识字、写字、词语、语文园地与专项复习资料 · <span>v3.5.2</span></footer>
+    <footer>五上语文学习网页 · 内容整理自所附识字、写字、词语、语文园地与专项复习资料 · <span>v3.5.3</span></footer>
   </main>
 
-  <script type="module" src="app.js?v=3.5.2"></script>
+  <script type="module" src="app.js?v=3.5.3"></script>
 </body>
 </html>

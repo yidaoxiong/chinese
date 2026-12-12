@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { onRequestGet, onRequestPost } from '../functions/api/progress.js';
-import { combineDailyReviews } from '../js/history.js';
+import { combineDailyReviews, createHistoryView } from '../js/history.js';
 import { mistakeItems } from '../data/mistakes.js';
 import { lessonMeta } from '../data/catalog.js';
 import { questionHtmlForCard, answerHtmlForCard, displaySource } from '../js/card-renderer.js';
@@ -81,3 +81,40 @@ assert.equal((await get('reader-a', 'bad')).status, 400);
 assert.equal(combineDailyReviews(reviews, [{ ...body, reviewId: first.reviewId }, body]).length, 2);
 assert.equal(combineDailyReviews(reviews, [{ ...body, localOnly: true }]).length, 3);
 sqlite.close();
+
+// Archived records still open their canonical card. A removed card stays
+// readable in the history, without pretending that its question can be opened.
+const elements = new Map();
+const ui = (id) => {
+  if (!elements.has(id)) elements.set(id, {
+    events: {},
+    addEventListener(type, callback) { this.events[type] = callback; },
+  });
+  return elements.get(id);
+};
+const retryCard = { ...mistakeItems[0], legacyIds: ['old-review-card'] };
+const retryLog = { ...body, cardId: 'old-review-card' };
+ui('studyHistory').open = true;
+ui('historyDate').value = date;
+const clickedCards = [];
+globalThis.document = { getElementById: ui };
+try {
+  const history = createHistoryView({
+    cards: [retryCard],
+    getUserId: () => undefined,
+    getLogs: () => [retryLog, { ...body, cardId: 'removed-review-card' }],
+    onRetry: (card) => clickedCards.push(card),
+  });
+  history.refresh();
+  const list = ui('historyList');
+  assert.ok(list.innerHTML.includes('data-retry-card="' + retryCard.id + '"'));
+  assert.match(list.innerHTML, /原题已不在题库/);
+  assert.doesNotMatch(list.innerHTML, /data-retry-card="removed-review-card"/);
+  const button = { dataset: { retryCard: retryCard.id } };
+  list.contains = (node) => node === button;
+  list.events.click({ target: { closest: () => button } });
+  list.events.click({ target: { closest: () => null } });
+  assert.deepEqual(clickedCards, [retryCard]);
+} finally {
+  delete globalThis.document;
+}
